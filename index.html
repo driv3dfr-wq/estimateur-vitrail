@@ -109,10 +109,17 @@ details.panel summary::-webkit-details-marker{display:none}
     <div class="gem" style="background:#8a4fd0"></div><div class="gem" style="background:#e85d5d"></div>
   </div>
   <h1>Estimateur de Vitrail</h1>
-  <p class="tagline">V2 · Pièces, coupe sur plaques, plomb en barres, gabarits à l'échelle 1</p>
+  <p class="tagline">V3 · Pièces, coupe, stock, commandes, panneaux, gabarits à l'échelle 1</p>
 </header>
 
 <div class="wrap">
+
+  <!-- PROJETS ENREGISTRES -->
+  <details class="panel" id="projPanel">
+    <summary class="panel-title" style="margin-bottom:0"><i class="ti ti-folder"></i>Mes projets enregistrés</summary>
+    <div id="projList" style="margin-top:12px"></div>
+    <p class="hint">Les projets sont enregistrés dans cet appareil (photo, cadrage, pièces corrigées, choix des verres, panneaux).</p>
+  </details>
 
   <!-- 1. PROJET -->
   <div class="panel">
@@ -166,16 +173,30 @@ details.panel summary::-webkit-details-marker{display:none}
       <button class="btn active" data-view="pieces">Photo + pièces</button>
       <button class="btn" data-view="teintes">Teintes</button>
       <button class="btn" data-view="plombs">Plombs détectés</button>
+      <button class="btn" data-view="simulation">Simulation client</button>
     </div>
     <div class="stage"><canvas id="viewCv"></canvas></div>
     <div class="btn-row">
       <button class="btn" data-mode="merge"><i class="ti ti-arrows-join"></i> Fusionner</button>
       <button class="btn" data-mode="split"><i class="ti ti-slice"></i> Couper</button>
       <button class="btn" data-mode="tint"><i class="ti ti-palette"></i> Changer de teinte</button>
+      <button class="btn" data-mode="pipette"><i class="ti ti-color-picker"></i> Pipette</button>
       <button class="btn" id="btnUndo"><i class="ti ti-arrow-back-up"></i> Annuler</button>
     </div>
     <p class="hint" id="modeHint">Vérifiez que chaque pièce porte un numéro. Choisissez un outil pour corriger.</p>
     <div id="chooser" class="chooser hidden"></div>
+    <div id="alerts"></div>
+  </div>
+
+  <!-- 4b. PANNEAUX -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">4b</span>Découpage en panneaux</div>
+    <div class="fields">
+      <div class="field"><label>Hauteur maxi d'un panneau</label><input type="number" id="s_maxPanel" min="0" step="1"><div class="unit">cm (0 = un seul panneau)</div></div>
+      <div class="field" style="display:flex;align-items:flex-end"><button class="btn" id="btnPropose" style="width:100%"><i class="ti ti-wand"></i> Proposer les coupes</button></div>
+    </div>
+    <div id="cutsEditor"></div>
+    <div id="panelsInfo"></div>
   </div>
 
   <!-- 5. TEINTES -> VERRES -->
@@ -192,6 +213,15 @@ details.panel summary::-webkit-details-marker{display:none}
     <div id="glassResults"></div>
     <div id="leadResults" style="margin-top:14px"></div>
     <div id="totalResults" style="margin-top:12px"></div>
+    <div class="btn-row"><button class="btn" id="btnValidate"><i class="ti ti-check"></i> Valider le projet et mettre à jour le stock</button>
+      <button class="btn hidden" id="btnStockUndo"><i class="ti ti-arrow-back-up"></i> Annuler la dernière mise à jour du stock</button></div>
+    <div id="validateMsg"></div>
+  </div>
+
+  <!-- 6b. COMMANDES -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">6b</span>Commandes par fournisseur</div>
+    <div id="orders"></div>
   </div>
 
   <!-- 7. EXPORTS -->
@@ -201,7 +231,11 @@ details.panel summary::-webkit-details-marker{display:none}
       <button class="btn" id="btnDevis"><i class="ti ti-file-invoice"></i> Devis matières (PDF)</button>
       <button class="btn" id="btnCarton"><i class="ti ti-layout-grid"></i> Carton de montage A4</button>
       <button class="btn" id="btnCalibres"><i class="ti ti-scissors"></i> Calibres de coupe A4</button>
+      <button class="btn" id="btnOrdersPdf"><i class="ti ti-truck"></i> Bons de commande (PDF)</button>
+      <button class="btn" id="btnSimu"><i class="ti ti-photo"></i> Image de simulation</button>
+      <button class="btn" id="btnSaveProj"><i class="ti ti-device-floppy"></i> Enregistrer le projet</button>
     </div>
+    <div id="saveMsg"></div>
     <p class="hint">Gabarits à l'échelle 1, découpés en feuilles A4 avec 1 cm de recouvrement et croix de repère. <b>Imprimez à 100 % (taille réelle, sans ajustement)</b> et vérifiez la règle de 50 mm en haut de chaque feuille.</p>
   </div>
 
@@ -220,7 +254,17 @@ details.panel summary::-webkit-details-marker{display:none}
       <div class="field"><label>Plomb U — largeur</label><input type="number" id="s_leadU" min="1" step="0.5"><div class="unit">mm</div></div>
       <div class="field"><label>Plomb U — barre</label><input type="number" id="s_barU" min="0.1" step="0.1"><div class="unit">longueur en m</div></div>
       <div class="field"><label>Plomb U — prix</label><input type="number" id="s_prixBarU" min="0" step="0.01"><div class="unit">€ par barre</div></div>
+      <div class="field"><label>Fournisseur du plomb</label><input type="text" id="s_plombFournisseur" placeholder="ex. nom du fournisseur"></div>
+      <div class="field"><label>Chute gardée mini</label><input type="number" id="s_minChute" min="1" step="1"><div class="unit">cm, plus petit côté</div></div>
+      <div class="field"><label>Pièce de rechange</label><select id="s_spare"><option value="1">Oui, pour les pièces à risque</option><option value="0">Non</option></select></div>
     </div>
+  </details>
+
+  <!-- STOCK -->
+  <details class="panel" id="stockPanel">
+    <summary class="panel-title" style="margin-bottom:0"><i class="ti ti-packages"></i>Stock de verre et chutes</summary>
+    <p class="hint">Plaques entières et chutes en stock, par verre du catalogue. Les pièces sont placées d'abord dans les chutes, puis dans les plaques du stock, et seulement ensuite dans des plaques à acheter.</p>
+    <div id="stockList" style="margin-top:10px"></div>
   </details>
 
   <!-- CATALOGUE -->
@@ -237,7 +281,7 @@ details.panel summary::-webkit-details-marker{display:none}
   </details>
 
 </div>
-<footer class="site-footer">Estimateur de Vitrail V2 · Document informatif</footer>
+<footer class="site-footer">Estimateur de Vitrail V3 · Document informatif</footer>
 <canvas id="pdfCanvas" class="hidden"></canvas>
 <div class="busy hidden" id="busy">Analyse en cours…</div>
 
@@ -255,7 +299,7 @@ const LS={
   get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
-const DEFAULTS={sens:50,deltaE:22,minPiece:1,marge:5,coeur:1.5,perteH:10,leadH:6,barH:2,prixBarH:0,leadU:8,barU:2,prixBarU:0};
+const DEFAULTS={sens:50,deltaE:22,minPiece:1,marge:5,coeur:1.5,perteH:10,leadH:6,barH:2,prixBarH:0,leadU:8,barU:2,prixBarU:0,maxPanel:0,plombFournisseur:'',minChute:5,spare:1};
 let settings=Object.assign({},DEFAULTS,LS.get('vit2_settings',{}));
 function saveSettings(){LS.set('vit2_settings',settings)}
 
@@ -266,6 +310,7 @@ function seedCatalogue(){
   return base.map(([n,h],i)=>({id:uid(),ref:'EX-'+String(i+1).padStart(2,'0'),nom:n,fournisseur:'Exemple — à compléter',hex:h,fw:30,fh:20,mode:'plaque',prix:10,sens:false}));
 }
 let catalogue=LS.get('vit2_catalogue',null)||seedCatalogue();
+catalogue.forEach(c=>{if(c.stock==null)c.stock=0;if(!Array.isArray(c.chutes))c.chutes=[]});
 function saveCatalogue(){LS.set('vit2_catalogue',catalogue)}
 
 /* =====================================================================
@@ -302,6 +347,7 @@ let groups=[];         // teintes {id,rgb,lab,glassId}
 let undoStack=[];
 let view='pieces', mode='none', pick=null, chooserPiece=null;
 let results=null;
+let cuts=[], proposedCuts=[], currentProjectId=null, dragCut=-1;
 const tick=()=>new Promise(r=>setTimeout(r,20));
 function busy(on,txt){$('busy').textContent=txt||'Analyse en cours…';$('busy').classList.toggle('hidden',!on)}
 
@@ -601,7 +647,7 @@ function clusterGroups(){
 }
 function refreshGroupColors(){
   for(const g of groups){let s=[0,0,0],a=0;for(const p of pieces.values())if(p.group===g.id){s=s.map((v,j)=>v+p.rgb[j]*p.areaPx);a+=p.areaPx}
-    g.area=a;g.rgb=a?s.map(v=>v/a):[128,128,128];g.lab=rgb2lab(g.rgb)}
+    g.area=a;g.measured=a?s.map(v=>v/a):[128,128,128];g.rgb=g.manualRgb||g.measured;g.lab=rgb2lab(g.rgb)}
   groups=groups.filter(g=>g.area>0);
 }
 function rankGlasses(lab){return catalogue.map(c=>({c,d:dE(lab,glassLab(c))})).sort((a,b)=>a.d-b.d)}
@@ -643,25 +689,33 @@ function computeGlassGeometry(){
   }
 }
 
-/* ---------- Placement sur plaques (MaxRects, premier qui convient) ---------- */
-function packRects(items,PW,PH){
-  const plates=[],over=[];
+/* ---------- Placement : chutes du stock, puis plaques du stock, puis plaques neuves (MaxRects) ---------- */
+// bins disponibles : [{w,h,type:'chute'|'stock',idx}] dans l'ordre de préférence ; marge = rognage du bord
+function packRects(items,PW,PH,avail,marge){
+  avail=(avail||[]).map(b=>Object.assign({},b,{used:false}));
+  const open=[],over=[];const prio={chute:0,stock:1,new:2};
+  const mk=(w,h,type,idx)=>({w,h,type,idx,free:[{x:0,y:0,w:Math.max(0,w-marge),h:Math.max(0,h-marge)}],placed:[]});
+  const fitsIn=(it,w,h)=>(it.w<=w-marge&&it.h<=h-marge)||(it.rot&&it.h<=w-marge&&it.w<=h-marge);
   items.sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
   for(const it of items){
-    const fits=(it.w<=PW&&it.h<=PH)||(it.rot&&it.h<=PW&&it.w<=PH);
-    if(!fits){over.push(it);continue}
-    let placed=false;
-    for(const pl of plates){const pos=findPos(pl,it);if(pos){placeRect(pl,pos,it);placed=true;break}}
-    if(!placed){const pl={free:[{x:0,y:0,w:PW,h:PH}],placed:[]};plates.push(pl);placeRect(pl,findPos(pl,it),it)}
+    let done=false;
+    open.sort((a,b)=>prio[a.type]-prio[b.type]);
+    for(const pl of open){const pos=findPos(pl,it);if(pos){placeRect(pl,pos,it);done=true;break}}
+    if(done)continue;
+    const av=avail.find(b=>!b.used&&fitsIn(it,b.w,b.h));
+    if(av){av.used=true;const pl=mk(av.w,av.h,av.type,av.idx);open.push(pl);placeRect(pl,findPos(pl,it),it);continue}
+    if(fitsIn(it,PW,PH)){const pl=mk(PW,PH,'new');open.push(pl);placeRect(pl,findPos(pl,it),it);continue}
+    over.push(it);
   }
-  return{plates,over};
+  const order={chute:0,stock:1,new:2};open.sort((a,b)=>order[a.type]-order[b.type]);
+  return{plates:open,over};
 }
 function findPos(pl,it){let best=null;
   const tryFit=(w,h,r)=>{for(const f of pl.free){if(w<=f.w+1e-6&&h<=f.h+1e-6){const ss=Math.min(f.w-w,f.h-h),ls=Math.max(f.w-w,f.h-h);
     if(!best||ss<best.ss||(ss===best.ss&&ls<best.ls))best={x:f.x,y:f.y,w,h,r,ss,ls}}}};
   tryFit(it.w,it.h,false);if(it.rot)tryFit(it.h,it.w,true);return best}
 function placeRect(pl,pos,it){
-  pl.placed.push({x:pos.x,y:pos.y,w:pos.w,h:pos.h,rot:pos.r,id:it.id,num:it.num});
+  pl.placed.push({x:pos.x,y:pos.y,w:pos.w,h:pos.h,rot:pos.r,id:it.id,num:it.num,spare:!!it.spare});
   const nf=[];
   for(const f of pl.free){
     if(pos.x>=f.x+f.w||pos.x+pos.w<=f.x||pos.y>=f.y+f.h||pos.y+pos.h<=f.y){nf.push(f);continue}
@@ -671,6 +725,50 @@ function placeRect(pl,pos,it){
     if(pos.y+pos.h<f.y+f.h)nf.push({x:f.x,y:pos.y+pos.h,w:f.w,h:f.y+f.h-pos.y-pos.h});
   }
   pl.free=nf.filter((a,i)=>!nf.some((b,j)=>j!==i&&a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h&&(j<i||a.x!==b.x||a.y!==b.y||a.w!==b.w||a.h!==b.h)));
+}
+function leftovers(pl,minSide){ // plus grandes chutes réutilisables d'une plaque (rectangles libres sans recouvrement)
+  const c=pl.free.filter(f=>Math.min(f.w,f.h)>=minSide).sort((a,b)=>b.w*b.h-a.w*a.h);const out=[];
+  for(const f of c){if(out.length>=2)break;if(out.some(o=>f.x<o.x+o.w&&f.x+f.w>o.x&&f.y<o.y+o.h&&f.y+f.h>o.y))continue;out.push(f)}
+  return out;
+}
+
+/* =====================================================================
+   Pièces difficiles à couper
+   ===================================================================== */
+function computeAlerts(){
+  for(const p of pieces.values()){
+    p.risks=[];const ol=insetLoopOuter(p);if(!ol||ol.length<3)continue;
+    // pointe aiguë : angle mesuré entre des points situés à ~10 mm de part et d'autre
+    const n=ol.length;const cum=[0];for(let i=1;i<=n;i++)cum.push(cum[i-1]+Math.hypot(ol[i%n][0]-ol[i-1][0],ol[i%n][1]-ol[i-1][1]));
+    const L=cum[n];let minAng=180;
+    if(L>30){
+      const at=s=>{s=((s%L)+L)%L;let i=0;while(i<n&&cum[i+1]<s)i++;const t=(s-cum[i])/((cum[i+1]-cum[i])||1);const a=ol[i],b=ol[(i+1)%n];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]};
+      for(let i=0;i<n;i++)for(const arc of[4,8]){const P=ol[i],A=at(cum[i]-arc),B=at(cum[i]+arc);
+        const v1=[A[0]-P[0],A[1]-P[1]],v2=[B[0]-P[0],B[1]-P[1]];
+        const cross=(P[0]-A[0])*(B[1]-P[1])-(P[1]-A[1])*(B[0]-P[0]);if(cross<=0)continue;
+        const ang=Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/((Math.hypot(...v1)*Math.hypot(...v2))||1))))*180/Math.PI;
+        if(ang<minAng)minAng=ang}
+    }
+    p.minAng=minAng;
+    if(minAng<40)p.risks.push(`pointe très aiguë (${Math.round(minAng)}°)`);
+    // bande étroite et longue
+    const width=2*Math.max(0,(p.inR||0)-settings.coeur/2);
+    if(width<20&&p.glassArea>4*Math.PI*Math.pow(width/2,2)&&p.glassArea>600)p.risks.push(`bande étroite (${Math.round(width)} mm)`);
+    // creux profond (coupe rentrante)
+    const hull=convexHull(ol);const ha=Math.abs(polyArea(hull));
+    if(ha>0&&p.glassArea/ha<0.65)p.risks.push('creux profond (coupe rentrante)');
+  }
+}
+
+/* =====================================================================
+   Panneaux
+   ===================================================================== */
+function panelRanges(){const ys=[0,...cuts.slice().sort((a,b)=>a-b),R.Hmm];const out=[];for(let i=0;i<ys.length-1;i++)out.push({y0:ys[i],y1:ys[i+1],idx:i});return out}
+function panelOf(p){const r=panelRanges();const y=p.labelPt?p.labelPt[1]:0;for(const q of r)if(y>=q.y0&&y<q.y1)return q.idx;return r.length-1}
+function leadBars(lengthsMm,barMm){ // place des segments dans des barres entières
+  let bars=0;const rem=[];for(let s of lengthsMm){while(s>barMm){bars++;s-=barMm}if(s>0)rem.push(s)}
+  rem.sort((a,b)=>b-a);const bins=[];for(const s of rem){const i=bins.findIndex(x=>x+s<=barMm+1e-6);if(i>=0)bins[i]+=s;else bins.push(s)}
+  return bars+bins.length;
 }
 
 /* =====================================================================
@@ -687,30 +785,35 @@ function computeResults(){
   const glassRows=[];
   for(const b of buckets.values()){
     const glass=b.glass;const PW=(glass?glass.fw:30)*10,PH=(glass?glass.fh:20)*10;const sens=glass?!!glass.sens:false;
-    const items=b.pieces.map(p=>{const ol=insetLoopOuter(p);let r;
+    const items=[];
+    for(const p of b.pieces){const ol=insetLoopOuter(p);let r;
       if(sens){const bb=aabb(ol);r={w:bb.w,h:bb.h}}else r=minAreaRect(ol);
-      return{id:p.id,num:p.num,w:r.w+marge,h:r.h+marge,rot:!sens,rw:r.w,rh:r.h}});
-    const pk=packRects(items,PW-marge,PH-marge);
+      const it={id:p.id,num:p.num,w:r.w+marge,h:r.h+marge,rot:!sens};items.push(it);
+      if(+settings.spare&&p.risks&&p.risks.length)items.push(Object.assign({},it,{spare:true}))}
+    const avail=[];
+    if(glass){(glass.chutes||[]).map((c,i)=>({w:c.w*10,h:c.h*10,type:'chute',idx:i})).sort((a,b)=>a.w*a.h-b.w*b.h).forEach(c=>avail.push(c));
+      for(let i=0;i<(glass.stock||0);i++)avail.push({w:PW,h:PH,type:'stock'})}
+    const pk=packRects(items,PW,PH,avail,marge);
     const useful=b.pieces.reduce((s,p)=>s+p.glassArea,0);
-    const nPl=pk.plates.length;const bought=nPl*PW*PH;
+    const nNew=pk.plates.filter(x=>x.type==='new').length,nStock=pk.plates.filter(x=>x.type==='stock').length,nChute=pk.plates.filter(x=>x.type==='chute').length;
+    const consumed=pk.plates.reduce((s,x)=>s+x.w*x.h,0);
     const unit=platePrice(glass);
-    glassRows.push({glass,group:b.group,pieces:b.pieces,PW,PH,sens,pack:pk,nPl,useful,bought,unit,cost:nPl*unit,
-      rgb:glass?hexToRgb(glass.hex):b.group.rgb});
+    glassRows.push({glass,group:b.group,pieces:b.pieces,PW,PH,sens,pack:pk,nPl:nNew,nNew,nStock,nChute,useful,bought:nNew*PW*PH,consumed,unit,cost:nNew*unit,
+      spares:items.filter(i=>i.spare).length,rgb:glass?hexToRgb(glass.hex):b.group.rgb});
   }
   glassRows.sort((a,b)=>b.useful-a.useful);
-  // Plomb
-  const sumPer=[...pieces.values()].reduce((s,p)=>s+(p.perimMm||0),0);
-  const perim=2*(Wmm+Hmm);
-  const lenH=Math.max(0,(sumPer-perim)/2); // mm
+  // Plomb, panneau par panneau
+  const ranges=panelRanges();const panels=ranges.map(r=>({...r,h:r.y1-r.y0,sumPer:0,n:0}));
+  for(const p of pieces.values()){const i=panelOf(p);panels[i].sumPer+=p.perimMm||0;panels[i].n++}
+  let lenH=0,lenU=0;const sides=[];
+  for(const q of panels){q.lenH=Math.max(0,(q.sumPer-2*(Wmm+q.h))/2);q.lenU=2*(Wmm+q.h);lenH+=q.lenH;lenU+=q.lenU;sides.push(Wmm,Wmm,q.h,q.h)}
   const barH=settings.barH*1000;const barsH=lenH>0?Math.ceil(lenH*(1+settings.perteH/100)/barH):0;
-  const barU=settings.barU*1000;const sides=[Wmm,Wmm,Hmm,Hmm];let barsU=0;const rem=[];
-  for(let s of sides){while(s>barU){barsU++;s-=barU}rem.push(s)}
-  rem.sort((a,b)=>b-a);const bins=[];for(const s of rem){const bn=bins.find(x=>x+s<=barU+1e-6);if(bn!==undefined)bins[bins.indexOf(bn)]+=s;else bins.push(s)}
-  barsU+=bins.length;
-  const lead={lenH,barsH,costH:barsH*settings.prixBarH,lenU:perim,barsU,costU:barsU*settings.prixBarU};
+  const barsU=leadBars(sides,settings.barU*1000);
+  const lead={lenH,barsH,costH:barsH*settings.prixBarH,lenU,barsU,costU:barsU*settings.prixBarU};
   const glassCost=glassRows.reduce((s,r)=>s+r.cost,0);
-  results={glassRows,lead,glassCost,total:glassCost+lead.costH+lead.costU,
-    nPlates:glassRows.reduce((s,r)=>s+r.nPl,0),useful:glassRows.reduce((s,r)=>s+r.useful,0),bought:glassRows.reduce((s,r)=>s+r.bought,0)};
+  results={glassRows,lead,panels,glassCost,total:glassCost+lead.costH+lead.costU,
+    nPlates:glassRows.reduce((s,r)=>s+r.nNew,0),nStock:glassRows.reduce((s,r)=>s+r.nStock,0),nChute:glassRows.reduce((s,r)=>s+r.nChute,0),
+    useful:glassRows.reduce((s,r)=>s+r.useful,0),bought:glassRows.reduce((s,r)=>s+r.bought,0),consumed:glassRows.reduce((s,r)=>s+r.consumed,0)};
   return results;
 }
 function insetLoopOuter(p){const ol=outerLoop(p);const i=(p.loops||[]).indexOf(ol);return i>=0&&p.inset?p.inset[i]:ol}
@@ -729,7 +832,7 @@ async function runAnalysis(){
     busy(true,'Découpage en pièces…');await tick();
     const seg=segment();
     pieces=new Map();rebuildPieces();numberPieces();clusterGroups();
-    undoStack=[];
+    undoStack=[];cuts=[];proposedCuts=[];currentProjectId=null;
     let msg='';
     const ratio=R.w/R.h,ratioImg=quadRatio();
     if(Math.abs(Math.log(ratio/ratioImg))>0.12)msg+=`<div class="warn">Les proportions du cadrage (${fmt2(ratioImg)}) sont assez loin de celles saisies (${fmt2(ratio)}). Vérifiez les dimensions ou les coins.</div>`;
@@ -745,8 +848,8 @@ async function runAnalysis(){
 function quadRatio(){const[a,b,c,d]=corners;const wTop=Math.hypot(b[0]-a[0],b[1]-a[1]),wBot=Math.hypot(c[0]-d[0],c[1]-d[1]),hL=Math.hypot(d[0]-a[0],d[1]-a[1]),hR=Math.hypot(c[0]-b[0],c[1]-b[1]);return(wTop+wBot)/(hL+hR)}
 function refreshAll(){
   if(!R)return;
-  refreshGroupColors();computeGlassGeometry();computeResults();
-  drawView();renderTints();renderResults();
+  refreshGroupColors();computeGlassGeometry();computeAlerts();computeResults();
+  drawView();renderTints();renderResults();renderAlerts();renderPanels();renderOrders();
 }
 
 /* =====================================================================
@@ -760,7 +863,8 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
   $('modeHint').textContent={none:'Vérifiez que chaque pièce porte un numéro. Choisissez un outil pour corriger.',
     merge:'Fusionner : touchez deux pièces voisines qui ne forment en réalité qu\'un seul verre.',
     split:'Couper : touchez deux points de part et d\'autre de la pièce, sur ses bords, pour tracer un nouveau plomb.',
-    tint:'Changer de teinte : touchez une pièce puis choisissez sa teinte.'}[mode];
+    tint:'Changer de teinte : touchez une pièce puis choisissez sa teinte.',
+    pipette:'Pipette : touchez un endroit représentatif du verre (sans reflet). La teinte de cette pièce prend cette couleur et le verre le plus proche est réattribué.'}[mode];
   drawView();
 });
 function tracePath(ctx,loops,k){ctx.beginPath();for(const lp of loops){lp.forEach(([x,y],i)=>i?ctx.lineTo(x*k,y*k):ctx.moveTo(x*k,y*k));ctx.closePath()}}
@@ -772,11 +876,19 @@ function renderToCanvas(cv,opts){
   if(opts.view==='teintes'){ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);
     for(const p of pieces.values()){const g=groupById(p.group);ctx.fillStyle=rgbHex(g?g.rgb:p.rgb);tracePath(ctx,p.loops,k);ctx.fill('evenodd')}}
   ctx.lineJoin='round';
+  if(opts.view==='simulation'){drawSimulation(ctx);return}
   if(opts.view!=='plombs'){
     ctx.strokeStyle=opts.view==='teintes'?'#111':'rgba(232,204,128,0.95)';ctx.lineWidth=Math.max(1,(opts.view==='teintes'?settings.leadH*k:1.6*disp));
     for(const p of pieces.values()){tracePath(ctx,p.loops,k);ctx.stroke()}
   }
+  if(opts.view!=='plombs'&&opts.risks!==false){ctx.strokeStyle='#ff9f2e';ctx.lineWidth=Math.max(2,3*disp);ctx.setLineDash([6*disp,4*disp]);
+    for(const p of pieces.values())if(p.risks&&p.risks.length){tracePath(ctx,p.loops,k);ctx.stroke()}ctx.setLineDash([])}
   if(opts.highlight){const p=pieces.get(opts.highlight);if(p){ctx.fillStyle='rgba(106,174,232,0.45)';tracePath(ctx,p.loops,k);ctx.fill('evenodd')}}
+  if(opts.cutsLines!==false){
+    const drawCut=(y,col,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=Math.max(2,3*disp);ctx.setLineDash(dash?[10*disp,6*disp]:[]);ctx.beginPath();ctx.moveTo(0,y*k);ctx.lineTo(w,y*k);ctx.stroke();ctx.setLineDash([])};
+    for(const y of cuts)drawCut(y,'#6aaee8',false);
+    proposedCuts.forEach((y,i)=>{drawCut(y,'#6aaee8',true);ctx.fillStyle='#6aaee8';ctx.beginPath();ctx.arc(w-14*disp,y*k,9*disp,0,7);ctx.fill()});
+  }
   if(opts.numbers!==false){
     ctx.textAlign='center';ctx.textBaseline='middle';
     for(const p of pieces.values()){if(!p.labelPt)continue;
@@ -805,7 +917,21 @@ viewCv.addEventListener('click',e=>{
     if(!ok){undoStack.pop();$('modeHint').textContent='La coupe n\'a pas séparé la pièce : touchez deux points sur ses bords opposés.'}
     afterEdit();
   }else if(mode==='tint'){chooserPiece=id;showChooser(id);drawView()}
+  else if(mode==='pipette'){
+    const p=pieces.get(id);const g=p&&groupById(p.group);if(!g)return;
+    let s=[0,0,0],c=0;const r=Math.max(2,Math.round(2*R.k));
+    for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){if(xx<0||yy<0||xx>=R.w||yy>=R.h)continue;const i=yy*R.w+xx;if(R.lead[i]||R.labels[i]!==id)continue;s[0]+=R.rgba[i*4];s[1]+=R.rgba[i*4+1];s[2]+=R.rgba[i*4+2];c++}
+    if(!c){$('modeHint').textContent='Touchez le verre lui-même, pas un plomb.';return}
+    pushUndo();g.manualRgb=s.map(v=>v/c);const rk=rankGlasses(rgb2lab(g.manualRgb));g.glassId=rk.length&&rk[0].d<35?rk[0].c.id:g.glassId;
+    $('modeHint').textContent=`Teinte T${g.id} corrigée (${rgbHex(g.manualRgb)}). Vous pouvez toucher une autre pièce.`;refreshAll();
+  }
 });
+// déplacement des coupes de panneaux proposées
+viewCv.addEventListener('pointerdown',e=>{if(!R||!proposedCuts.length||mode!=='none')return;const[x,y]=viewPos(e);const disp=R.w/viewCv.getBoundingClientRect().width;
+  let best=-1,bd=24*disp;proposedCuts.forEach((c,i)=>{const d=Math.abs(c*R.k-y);if(d<bd){bd=d;best=i}});
+  if(best>=0){dragCut=best;viewCv.setPointerCapture(e.pointerId);e.preventDefault()}});
+viewCv.addEventListener('pointermove',e=>{if(dragCut<0)return;const[,y]=viewPos(e);proposedCuts[dragCut]=Math.max(20,Math.min(R.Hmm-20,y/R.k));drawView();renderCutsEditor()});
+viewCv.addEventListener('pointerup',()=>{if(dragCut>=0){dragCut=-1;proposedCuts.sort((a,b)=>a-b);renderCutsEditor()}});
 function splitPiece(p1,p2){
   const{w,h,labels}=R;
   // id de la pièce : celui du milieu du segment
@@ -828,8 +954,8 @@ function splitPiece(p1,p2){
   for(let c=1;c<comps.length;c++){const nid=++maxId;for(const i of comps[c])labels[i]=nid;pieces.set(nid,{id:nid,group:grp})}
   growLabels();return true;
 }
-function pushUndo(){undoStack.push({labels:R.labels.slice(),groups:JSON.parse(JSON.stringify(groups)),pg:[...pieces.values()].map(p=>[p.id,p.group])});if(undoStack.length>8)undoStack.shift()}
-$('btnUndo').onclick=()=>{const u=undoStack.pop();if(!u||!R)return;R.labels=u.labels;groups=u.groups;
+function pushUndo(){undoStack.push({labels:R.labels.slice(),groups:JSON.parse(JSON.stringify(groups)),pg:[...pieces.values()].map(p=>[p.id,p.group]),cuts:cuts.slice()});if(undoStack.length>8)undoStack.shift()}
+$('btnUndo').onclick=()=>{const u=undoStack.pop();if(!u||!R)return;R.labels=u.labels;groups=u.groups;cuts=u.cuts||[];
   const pg=new Map(u.pg);pieces=new Map([...pg].map(([id,g])=>[id,{id,group:g}]));rebuildPieces();numberPieces();refreshAll()};
 function afterEdit(){rebuildPieces();for(const p of pieces.values())if(p.group==null||!groupById(p.group))assignNearestGroup(p);numberPieces();refreshAll()}
 function assignNearestGroup(p){let best=null,bd=Infinity;for(const g of groups){const d=dE(p.lab,g.lab);if(d<bd){bd=d;best=g}}p.group=best?best.id:newGroup(p.rgb).id}
@@ -862,14 +988,17 @@ function renderTints(){
       if(cheapest.id!==(cur&&cur.id)&&pricePerM2(cheapest)<(cur?pricePerM2(cur):Infinity))bits.push(`moins cher : <a data-set="${cheapest.id}" data-g="${g.id}">${esc(cheapest.ref)} (${esc(cheapest.fournisseur)}, ${fmt2(pricePerM2(cheapest))} €/m²)</a>`);
       if(bits.length)alt=`<div class="alt">Alternatives : ${bits.join(' · ')}</div>`;
     }
-    return`<div class="tint-row"><span class="sw" style="background:${rgbHex(g.rgb)}"></span>
-      <div class="info"><b>Teinte T${g.id}</b> · ${n} pièce${n>1?'s':''} · ${Math.round(g.area/total*100)} %</div>
+    return`<div class="tint-row"><input type="color" class="sw" data-gcol="${g.id}" value="${rgbHex(g.rgb)}" title="Corriger la couleur de la teinte" style="padding:0;border:none;width:26px;height:26px;background:none">
+      <div class="info"><b>Teinte T${g.id}</b> · ${n} pièce${n>1?'s':''} · ${Math.round(g.area/total*100)} %${g.manualRgb?` · <a data-greset="${g.id}" style="color:var(--blue);cursor:pointer">couleur corrigée ↺</a>`:''}</div>
       <select data-gsel="${g.id}">${opts}</select>
       <button class="btn" data-gnew="${g.id}" title="Créer ce verre dans le catalogue"><i class="ti ti-plus"></i></button>${alt}</div>`}).join('');
   $('tints').querySelectorAll('[data-gsel]').forEach(s=>s.onchange=()=>{groupById(+s.dataset.gsel).glassId=s.value||null;refreshAll()});
+  $('tints').querySelectorAll('[data-gcol]').forEach(inp=>inp.onchange=()=>{const g=groupById(+inp.dataset.gcol);pushUndo();g.manualRgb=hexToRgb(inp.value);
+    const rk=rankGlasses(rgb2lab(g.manualRgb));if(rk.length&&rk[0].d<35)g.glassId=rk[0].c.id;refreshAll()});
+  $('tints').querySelectorAll('[data-greset]').forEach(a=>a.onclick=()=>{const g=groupById(+a.dataset.greset);pushUndo();delete g.manualRgb;refreshAll()});
   $('tints').querySelectorAll('[data-set]').forEach(a=>a.onclick=()=>{groupById(+a.dataset.g).glassId=a.dataset.set;refreshAll()});
   $('tints').querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{const g=groupById(+b.dataset.gnew);
-    const c={id:uid(),ref:'NV-'+g.id,nom:'Teinte T'+g.id,fournisseur:'à compléter',hex:rgbHex(g.rgb),fw:30,fh:20,mode:'plaque',prix:0,sens:false};
+    const c={id:uid(),ref:'NV-'+g.id,nom:'Teinte T'+g.id,fournisseur:'à compléter',hex:rgbHex(g.rgb),fw:30,fh:20,mode:'plaque',prix:0,sens:false,stock:0,chutes:[]};
     catalogue.push(c);saveCatalogue();g.glassId=c.id;renderCatalogue();$('catPanel').open=true;refreshAll()});
 }
 function pricePerM2(c){return c.mode==='m2'?(c.prix||0):(c.prix||0)/((c.fw*c.fh)/10000)}
@@ -878,40 +1007,255 @@ function pricePerM2(c){return c.mode==='m2'?(c.prix||0):(c.prix||0)/((c.fw*c.fh)
    Rendu : résultats
    ===================================================================== */
 function plateSvg(row,pl,idx){
-  const W=row.PW,H=row.PH,sc=150/Math.max(W,H);const m=settings.marge;
+  const W=pl.w,H=pl.h,sc=150*Math.max(W,H)/Math.max(row.PW,row.PH)/Math.max(W,H);const m=settings.marge;
   let s=`<svg width="${(W*sc).toFixed(0)}" height="${(H*sc).toFixed(0)}" viewBox="0 0 ${W} ${H}"><rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="rgba(201,168,76,0.5)" stroke-width="${1/sc}"/>`;
   const col=rgbHex(row.rgb);
-  for(const r of pl.placed){s+=`<rect x="${r.x+m/2}" y="${r.y+m/2}" width="${r.w-m}" height="${r.h-m}" fill="${col}" fill-opacity="0.75" stroke="#000" stroke-width="${0.8/sc}"/>`;
+  for(const r of pl.placed){s+=`<rect x="${r.x+m/2}" y="${r.y+m/2}" width="${r.w-m}" height="${r.h-m}" fill="${col}" fill-opacity="${r.spare?0.35:0.75}" stroke="${r.spare?'#ff9f2e':'#000'}" stroke-dasharray="${r.spare?3/sc:0}" stroke-width="${0.8/sc}"/>`;
     s+=`<text x="${r.x+r.w/2}" y="${r.y+r.h/2}" font-size="${Math.min(r.w,r.h,60)*0.45}" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#000" stroke-width="${0.5/sc}">${r.num}</text>`}
-  return s+`<text x="4" y="${H-6}" font-size="${14/sc*0.75}" fill="#a89878">P${idx+1}</text></svg>`;
+  const lab={new:'À acheter',stock:'Stock',chute:'Chute'}[pl.type]||'';
+  return s+`<text x="4" y="${H-6}" font-size="${11/sc}" fill="${pl.type==='new'?'#e8cc80':'#6fd3a0'}">${lab} ${idx+1}</text></svg>`;
 }
 function renderResults(){
   const r=results;if(!r)return;
+  const fromStock=r.nStock+r.nChute;
   $('summary').innerHTML=`
-    <div class="card"><div class="l">Pièces</div><div class="v">${pieces.size}</div><div class="s">${groups.length} teintes</div></div>
-    <div class="card"><div class="l">Plaques</div><div class="v">${r.nPlates}</div><div class="s">${fmtM2(r.bought)} m² achetés</div></div>
-    <div class="card"><div class="l">Verre utile</div><div class="v">${fmtM2(r.useful)}</div><div class="s">m² · chute ${r.bought?Math.round((1-r.useful/r.bought)*100):0} %</div></div>
+    <div class="card"><div class="l">Pièces</div><div class="v">${pieces.size}</div><div class="s">${groups.length} teintes · ${r.panels.length} panneau${r.panels.length>1?'x':''}</div></div>
+    <div class="card"><div class="l">Plaques à acheter</div><div class="v">${r.nPlates}</div><div class="s">${fromStock?`+ ${r.nStock} du stock, ${r.nChute} chute${r.nChute>1?'s':''}`:fmtM2(r.bought)+' m² achetés'}</div></div>
+    <div class="card"><div class="l">Verre utile</div><div class="v">${fmtM2(r.useful)}</div><div class="s">m² · chute ${r.consumed?Math.round((1-r.useful/r.consumed)*100):0} %</div></div>
     <div class="card"><div class="l">Coût matières</div><div class="v">${r.total>0?Math.round(r.total)+' €':'—'}</div><div class="s">verre + plomb</div></div>`;
   $('glassResults').innerHTML=r.glassRows.map(row=>{
     const g=row.glass;const name=g?`${esc(g.ref)} · ${esc(g.nom)}`:`Verre non attribué (teinte T${row.group.id})`;
     const nums=row.pieces.map(p=>p.num).sort((a,b)=>a-b).join(', ');
-    const over=row.pack.over.length?`<div class="warn err">Pièce(s) n° ${row.pack.over.map(o=>o.num).join(', ')} plus grande(s) que la plaque ${row.PW/10}×${row.PH/10} cm : prévoir un format plus grand (non comptées).</div>`:'';
+    const over=row.pack.over.length?`<div class="warn err">Pièce(s) n° ${[...new Set(row.pack.over.map(o=>o.num))].join(', ')} plus grande(s) que la plaque ${row.PW/10}×${row.PH/10} cm : prévoir un format plus grand (non comptées).</div>`:'';
+    const sp=row.spares?` · ${row.spares} pièce${row.spares>1?'s':''} de rechange`:'';
     return`<div class="glass-block">
       <div class="glass-head"><span class="sw" style="background:${rgbHex(row.rgb)}"></span>
-        <div style="flex:1"><div>${name}</div><div class="meta">${g?esc(g.fournisseur)+' · ':''}plaque ${row.PW/10}×${row.PH/10} cm${row.sens?' · sens respecté':''} · pièces n° ${nums}</div></div></div>
-      <div class="tbl-wrap"><table class="t" style="margin-top:6px"><tr><th>Pièces</th><th>Plaques</th><th>Utile m²</th><th>Acheté m²</th><th>Chute</th><th>Prix plaque</th><th>Sous-total</th></tr>
-      <tr><td class="n">${row.pieces.length}</td><td class="n"><b>${row.nPl}</b></td><td class="n">${fmtM2(row.useful)}</td><td class="n">${fmtM2(row.bought)}</td>
-      <td class="n">${row.bought?Math.round((1-row.useful/row.bought)*100):0} %</td><td class="n">${row.unit?fmtE(row.unit):'—'}</td><td class="n">${row.cost?fmtE(row.cost):'—'}</td></tr></table></div>
+        <div style="flex:1"><div>${name}</div><div class="meta">${g?esc(g.fournisseur)+' · ':''}plaque ${row.PW/10}×${row.PH/10} cm${row.sens?' · sens respecté':''}${sp} · pièces n° ${nums}</div></div></div>
+      <div class="tbl-wrap"><table class="t" style="margin-top:6px"><tr><th>Pièces</th><th>À acheter</th><th>Stock</th><th>Chutes</th><th>Utile m²</th><th>Chute</th><th>Prix plaque</th><th>Sous-total</th></tr>
+      <tr><td class="n">${row.pieces.length}</td><td class="n"><b>${row.nNew}</b></td><td class="n">${row.nStock||'—'}</td><td class="n">${row.nChute||'—'}</td><td class="n">${fmtM2(row.useful)}</td>
+      <td class="n">${row.consumed?Math.round((1-row.useful/row.consumed)*100):0} %</td><td class="n">${row.unit?fmtE(row.unit):'—'}</td><td class="n">${row.cost?fmtE(row.cost):'—'}</td></tr></table></div>
       <div class="plates">${row.pack.plates.map((pl,i)=>plateSvg(row,pl,i)).join('')}</div>${over}</div>`}).join('');
   const L=r.lead;
+  const pan=r.panels.length>1?`<div class="tbl-wrap" style="margin-top:10px"><table class="t"><tr><th>Panneau</th><th>Dimensions</th><th>Pièces</th><th>Plomb H</th><th>Plomb U</th></tr>`+
+    r.panels.map(q=>`<tr><td>P${q.idx+1}</td><td class="n">${fmt1(R.Wmm/10)} × ${fmt1(q.h/10)} cm</td><td class="n">${q.n}</td><td class="n">${fmt2(q.lenH/1000)} m</td><td class="n">${fmt2(q.lenU/1000)} m</td></tr>`).join('')+`</table></div>`:'';
   $('leadResults').innerHTML=`<div class="tbl-wrap"><table class="t"><tr><th>Plomb</th><th>Longueur</th><th>Barres</th><th>Prix barre</th><th>Sous-total</th></tr>
     <tr><td>H ${settings.leadH} mm (traits intérieurs)</td><td class="n">${fmt2(L.lenH/1000)} m</td><td class="n"><b>${L.barsH}</b> × ${fmt1(settings.barH)} m</td><td class="n">${settings.prixBarH?fmtE(settings.prixBarH):'—'}</td><td class="n">${L.costH?fmtE(L.costH):'—'}</td></tr>
-    <tr><td>U ${settings.leadU} mm (cadre)</td><td class="n">${fmt2(L.lenU/1000)} m</td><td class="n"><b>${L.barsU}</b> × ${fmt1(settings.barU)} m</td><td class="n">${settings.prixBarU?fmtE(settings.prixBarU):'—'}</td><td class="n">${L.costU?fmtE(L.costU):'—'}</td></tr></table></div>
-    <p class="hint">Plomb H mesuré le long du milieu des traits, +${settings.perteH} % de chutes de barre. Plomb U : chaque côté du cadre placé dans des barres entières.</p>`;
-  $('totalResults').innerHTML=`<div class="tbl-wrap"><table class="t"><tr class="total"><td>Total verre</td><td class="n">${r.glassCost?fmtE(r.glassCost):'—'}</td></tr>
+    <tr><td>U ${settings.leadU} mm (cadre${r.panels.length>1?'s des panneaux':''})</td><td class="n">${fmt2(L.lenU/1000)} m</td><td class="n"><b>${L.barsU}</b> × ${fmt1(settings.barU)} m</td><td class="n">${settings.prixBarU?fmtE(settings.prixBarU):'—'}</td><td class="n">${L.costU?fmtE(L.costU):'—'}</td></tr></table></div>${pan}
+    <p class="hint">Plomb H mesuré le long du milieu des traits, +${settings.perteH} % de chutes de barre. Plomb U : chaque côté de cadre placé dans des barres entières.</p>`;
+  $('totalResults').innerHTML=`<div class="tbl-wrap"><table class="t"><tr class="total"><td>Total verre (plaques à acheter)</td><td class="n">${r.glassCost?fmtE(r.glassCost):'—'}</td></tr>
     <tr class="total"><td>Total plomb</td><td class="n">${L.costH+L.costU?fmtE(L.costH+L.costU):'—'}</td></tr>
     <tr class="total"><td>TOTAL MATIÈRES</td><td class="n">${r.total?fmtE(r.total):'—'}</td></tr></table></div>
-    <p class="hint">Marge de coupe ${settings.marge} mm autour de chaque pièce. Les prix vides se règlent dans le catalogue et les réglages plomb.</p>`;
+    <p class="hint">Marge de coupe ${settings.marge} mm autour de chaque pièce. Rectangles en pointillé orange : pièces de rechange pour les pièces à risque. Les plaques du stock et les chutes ne sont pas comptées dans le coût.</p>`;
+}
+
+/* =====================================================================
+   Simulation client
+   ===================================================================== */
+function drawSimulation(ctx){
+  const{w,h,k}=R;ctx.fillStyle='#2a2a2a';ctx.fillRect(0,0,w,h);
+  for(const p of pieces.values()){const g=groupById(p.group);const gl=g?glassById(g.glassId):null;const col=gl?hexToRgb(gl.hex):(g?g.rgb:p.rgb);
+    if(!p.loops||!p.loops.length)continue;const bb=aabb(outerLoop(p));if(!isFinite(bb.x0))continue;const grd=ctx.createLinearGradient(bb.x0*k,bb.y0*k,bb.x1*k,bb.y1*k);
+    grd.addColorStop(0,rgbHex(col.map(v=>Math.min(255,v*1.15+18))));grd.addColorStop(0.55,rgbHex(col));grd.addColorStop(1,rgbHex(col.map(v=>v*0.82)));
+    ctx.fillStyle=grd;tracePath(ctx,p.loops,k);ctx.fill('evenodd')}
+  const lg=ctx.createRadialGradient(w*0.35,h*0.3,0,w*0.35,h*0.3,Math.max(w,h)*0.8);lg.addColorStop(0,'rgba(255,255,255,0.16)');lg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=lg;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#3a3a3a';ctx.lineJoin='round';ctx.lineWidth=Math.max(2,settings.leadH*k);
+  for(const p of pieces.values()){tracePath(ctx,p.loops,k);ctx.stroke()}
+  ctx.strokeStyle='#2e2e2e';ctx.lineWidth=settings.leadU*k;ctx.strokeRect(0,0,w,h);
+  for(const y of cuts){ctx.lineWidth=settings.leadU*k*1.4;ctx.beginPath();ctx.moveTo(0,y*k);ctx.lineTo(w,y*k);ctx.stroke()}
+}
+$('btnSimu').onclick=()=>{if(!R)return;const cv=document.createElement('canvas');renderToCanvas(cv,{view:'simulation'});
+  const a=document.createElement('a');a.href=cv.toDataURL('image/png');a.download='simulation-'+safeName()+'.png';a.click()};
+
+/* =====================================================================
+   Alertes pièces difficiles
+   ===================================================================== */
+function renderAlerts(){
+  const list=[...pieces.values()].filter(p=>p.risks&&p.risks.length).sort((a,b)=>a.num-b.num);
+  $('alerts').innerHTML=list.length?`<div class="warn"><b>${list.length} pièce${list.length>1?'s':''} difficile${list.length>1?'s':''} à couper</b> (entourées en orange)${+settings.spare?', une pièce de rechange est comptée pour chacune':''} :<br>`+
+    list.map(p=>`n° ${p.num} : ${p.risks.join(', ')}`).join('<br>')+`</div>`:'';
+}
+
+/* =====================================================================
+   Panneaux
+   ===================================================================== */
+function proposeCuts(){
+  const maxH=settings.maxPanel*10;if(!R||!maxH||R.Hmm<=maxH){proposedCuts=[];return}
+  const n=Math.ceil(R.Hmm/maxH);const out=[];let prev=0;const{w,k,lead}=R;
+  const rowScore=yPx=>{let c=0;for(let dy=-1;dy<=1;dy++){const yy=yPx+dy;if(yy<0||yy>=R.h)continue;for(let x=0;x<w;x++)c+=lead[yy*w+x]}return c};
+  for(let i=1;i<n;i++){
+    const target=i*R.Hmm/n,band=0.12*R.Hmm/n;
+    let lo=Math.max(prev+20,target-band),hi=Math.min(prev+maxH,target+band,R.Hmm-20);if(hi<lo)hi=lo;
+    let best=target,bs=-1;for(let y=Math.round(lo*k);y<=Math.round(hi*k);y++){const sc=rowScore(y);if(sc>bs){bs=sc;best=y/k}}
+    out.push(best);prev=best;
+  }
+  proposedCuts=out;
+}
+$('btnPropose').onclick=()=>{proposeCuts();if(!proposedCuts.length)$('cutsEditor').innerHTML='<div class="hint">Le vitrail tient en un seul panneau avec cette hauteur maxi.</div>';else renderCutsEditor();drawView()};
+function renderCutsEditor(){
+  if(!proposedCuts.length){$('cutsEditor').innerHTML='';return}
+  const ys=[0,...proposedCuts,R.Hmm];
+  $('cutsEditor').innerHTML=`<div class="hint">Coupes proposées (traits bleus en pointillé). Faites glisser la pastille bleue sur l'image, ou saisissez la position depuis le haut :</div>`+
+    proposedCuts.map((c,i)=>`<div class="tint-row"><div class="info">Coupe ${i+1}</div><input type="number" step="0.5" data-cut="${i}" value="${(c/10).toFixed(1)}" style="width:90px;background:rgba(0,0,0,0.35);border:0.5px solid var(--border-lead);border-radius:3px;padding:6px;color:var(--text-bright)"> cm</div>`).join('')+
+    `<div class="hint">Hauteurs des panneaux : ${ys.slice(1).map((y,i)=>fmt1((y-ys[i])/10)+' cm').join(' · ')}</div>
+    <div class="btn-row"><button class="btn active" id="btnApplyCuts"><i class="ti ti-check"></i> Appliquer le découpage</button><button class="btn" id="btnCancelCuts">Annuler</button></div>`;
+  $('cutsEditor').querySelectorAll('[data-cut]').forEach(inp=>inp.onchange=()=>{const v=parseFloat(inp.value)*10;if(v>0&&v<R.Hmm){proposedCuts[+inp.dataset.cut]=v;proposedCuts.sort((a,b)=>a-b);renderCutsEditor();drawView()}});
+  $('btnApplyCuts').onclick=applyCuts;$('btnCancelCuts').onclick=()=>{proposedCuts=[];renderCutsEditor();drawView()};
+}
+function applyCuts(){
+  pushUndo();const{w,h,labels,k}=R;
+  const touched=new Set();
+  for(const c of proposedCuts){const y=Math.round(c*k);if(y<=0||y>=h)continue;for(let x=0;x<w;x++){const i=y*w+x;if(labels[i]){touched.add(labels[i]);labels[i]=0}}}
+  let maxId=0;for(const id of pieces.keys())maxId=Math.max(maxId,id);
+  const n=w*h,seen=new Uint8Array(n);
+  for(const id of touched){const comps=[];
+    for(let i0=0;i0<n;i0++){if(labels[i0]!==id||seen[i0])continue;const st=[i0];seen[i0]=1;const reg=[];
+      while(st.length){const i=st.pop();reg.push(i);const x=i%w;for(const j of[x>0?i-1:-1,x<w-1?i+1:-1,i-w,i+w]){if(j<0||j>=n||seen[j]||labels[j]!==id)continue;seen[j]=1;st.push(j)}}
+      comps.push(reg)}
+    comps.sort((a,b)=>b.length-a.length);const grp=pieces.get(id)?pieces.get(id).group:null;
+    for(let c=1;c<comps.length;c++){if(comps[c].length<3){for(const i of comps[c])labels[i]=0;continue}const nid=++maxId;for(const i of comps[c])labels[i]=nid;pieces.set(nid,{id:nid,group:grp})}}
+  growLabels();
+  cuts=proposedCuts.slice().sort((a,b)=>a-b);proposedCuts=[];
+  rebuildPieces();for(const p of pieces.values())if(p.group==null||!groupById(p.group))assignNearestGroup(p);numberPieces();refreshAll();
+}
+function renderPanels(){
+  if(!R)return;renderCutsEditor();
+  $('panelsInfo').innerHTML=cuts.length?`<div class="hint">${cuts.length+1} panneaux appliqués, coupes à ${cuts.map(c=>fmt1(c/10)+' cm').join(', ')} du haut. Chaque panneau a son cadre en plomb U et ses propres gabarits. « Annuler » (outils ci-dessus) revient en arrière.</div>`:'';
+}
+
+/* =====================================================================
+   Commandes par fournisseur
+   ===================================================================== */
+function buildOrders(){
+  const r=results;if(!r)return{orders:[],missing:[]};const map=new Map();const missing=[];
+  const add=(sup,line)=>{sup=sup||'Fournisseur non renseigné';if(!map.has(sup))map.set(sup,[]);map.get(sup).push(line)};
+  for(const row of r.glassRows){if(!row.nNew)continue;if(!row.glass){missing.push(row);continue}const g=row.glass;
+    add(g.fournisseur,{ref:g.ref,nom:g.nom,qty:row.nNew,unitLabel:`plaque ${g.fw}×${g.fh} cm`,unit:row.unit,total:row.cost})}
+  const ps=settings.plombFournisseur;
+  if(r.lead.barsH)add(ps,{ref:'Plomb H',nom:`${settings.leadH} mm`,qty:r.lead.barsH,unitLabel:`barre ${fmt1(settings.barH)} m`,unit:settings.prixBarH,total:r.lead.costH});
+  if(r.lead.barsU)add(ps,{ref:'Plomb U',nom:`${settings.leadU} mm`,qty:r.lead.barsU,unitLabel:`barre ${fmt1(settings.barU)} m`,unit:settings.prixBarU,total:r.lead.costU});
+  return{orders:[...map].map(([sup,lines])=>({sup,lines,total:lines.reduce((s,l)=>s+(l.total||0),0)})),missing};
+}
+function orderText(o){
+  const ref=$('projectRef').value.trim();
+  return `Bonjour,\n\nJe souhaiterais commander${ref?` pour le projet ${ref}`:''} :\n`+o.lines.map(l=>`- ${l.qty} × ${l.ref} ${l.nom} (${l.unitLabel})`).join('\n')+
+    `\n\nMerci de me confirmer la disponibilité, le prix et le délai.\n\nCordialement`;
+}
+function renderOrders(){
+  const{orders,missing}=buildOrders();
+  $('orders').innerHTML=(orders.length?orders.map((o,i)=>`<div class="glass-block"><div class="glass-head"><i class="ti ti-truck"></i><div style="flex:1"><b>${esc(o.sup)}</b><div class="meta">${o.lines.length} ligne${o.lines.length>1?'s':''}${o.total?' · '+fmtE(o.total):''}</div></div></div>
+    <div class="tbl-wrap"><table class="t" style="margin-top:6px"><tr><th>Qté</th><th>Article</th><th>Unité</th><th>Prix</th><th>Total</th></tr>`+
+    o.lines.map(l=>`<tr><td class="n"><b>${l.qty}</b></td><td>${esc(l.ref)} ${esc(l.nom)}</td><td>${esc(l.unitLabel)}</td><td class="n">${l.unit?fmtE(l.unit):'—'}</td><td class="n">${l.total?fmtE(l.total):'—'}</td></tr>`).join('')+`</table></div>
+    <textarea readonly id="ordTxt${i}" style="width:100%;margin-top:8px;min-height:110px;background:rgba(0,0,0,0.3);color:var(--text-bright);border:0.5px solid var(--border-lead);border-radius:3px;padding:8px;font-size:12px;font-family:Inter,sans-serif">${esc(orderText(o))}</textarea>
+    <div class="btn-row"><button class="btn" data-copy="${i}"><i class="ti ti-copy"></i> Copier le texte</button></div></div>`).join(''):'<div class="hint">Rien à commander : tout est couvert par le stock.</div>')+
+    (missing.length?`<div class="warn">Teintes sans verre attribué, absentes des commandes : ${missing.map(m=>'T'+m.group.id).join(', ')}.</div>`:'');
+  $('orders').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const t=$('ordTxt'+b.dataset.copy);
+    try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();try{document.execCommand('copy')}catch(e2){}}
+    b.innerHTML='<i class="ti ti-check"></i> Copié';setTimeout(()=>b.innerHTML='<i class="ti ti-copy"></i> Copier le texte',1500)});
+}
+$('btnOrdersPdf').onclick=()=>{if(!results)return;const{orders}=buildOrders();if(!orders.length)return;
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const M=16,W=210;const ref=$('projectRef').value.trim()||'-';
+  orders.forEach((o,i)=>{if(i)doc.addPage();let y=20;
+    doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(...PDF_GOLD);doc.text('BON DE COMMANDE',M,y);y+=7;
+    doc.setFontSize(11);doc.setTextColor(...PDF_DARK);doc.text(pdfTxt('Fournisseur : '+o.sup),M,y);y+=5;
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PDF_MID);doc.text(pdfTxt(`Projet : ${ref}  ·  ${new Date().toLocaleDateString('fr-FR')}`),M,y);y+=4;
+    doc.setDrawColor(...PDF_GOLD);doc.setLineWidth(0.4);doc.line(M,y,W-M,y);y+=8;
+    const cols=[M,M+16,M+92,M+136,M+160];doc.setFontSize(8);doc.setTextColor(...PDF_MID);['Qté','Article','Unité','Prix unit.','Total'].forEach((t,j)=>doc.text(pdfTxt(t),cols[j],y));y+=2;doc.line(M,y,W-M,y);y+=5;
+    doc.setFontSize(9.5);doc.setTextColor(...PDF_DARK);
+    for(const l of o.lines){doc.text(String(l.qty),cols[0],y);doc.text(pdfTxt(doc.splitTextToSize(`${l.ref} ${l.nom}`,72)[0]),cols[1],y);doc.text(pdfTxt(l.unitLabel),cols[2],y);
+      doc.text(l.unit?fmtE(l.unit):'-',cols[3],y);doc.text(l.total?fmtE(l.total):'-',cols[4],y);y+=6.5}
+    y+=2;doc.line(M,y,W-M,y);y+=6;doc.setFont('helvetica','bold');doc.text('Total estimé',M,y);doc.text(o.total?fmtE(o.total):'-',W-M,y,{align:'right'});
+  });
+  doc.save('commandes-'+safeName()+'.pdf')};
+
+/* =====================================================================
+   Stock de verre
+   ===================================================================== */
+function renderStock(){
+  $('stockList').innerHTML=catalogue.map((c,i)=>`<div class="tint-row"><span class="sw" style="background:${c.hex}"></span>
+    <div class="info"><b>${esc(c.ref)}</b> · ${esc(c.nom)}<br><span style="font-size:11px">${esc(c.fournisseur)} · plaque ${c.fw}×${c.fh}</span></div>
+    <label style="font-size:11px;color:var(--text-mid)">Plaques <input type="number" min="0" step="1" data-sstock="${i}" value="${c.stock||0}" style="width:56px;background:rgba(0,0,0,0.35);border:0.5px solid var(--border-lead);border-radius:3px;padding:5px;color:var(--text-bright)"></label>
+    <div style="width:100%;padding-left:32px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--text-mid)">Chutes :
+      ${(c.chutes||[]).map((ch,j)=>`<span class="btn" style="padding:3px 7px">${fmt1(ch.w)}×${fmt1(ch.h)} cm <a data-delchute="${i}:${j}" style="cursor:pointer;color:var(--red)">✕</a></span>`).join('')||'<span>aucune</span>'}
+      <input type="number" min="1" step="0.5" placeholder="L" data-cw="${i}" style="width:52px;background:rgba(0,0,0,0.35);border:0.5px solid var(--border-lead);border-radius:3px;padding:4px;color:var(--text-bright)">×
+      <input type="number" min="1" step="0.5" placeholder="H" data-ch="${i}" style="width:52px;background:rgba(0,0,0,0.35);border:0.5px solid var(--border-lead);border-radius:3px;padding:4px;color:var(--text-bright)">
+      <button class="btn" data-addchute="${i}" style="padding:4px 8px"><i class="ti ti-plus"></i></button></div></div>`).join('');
+  const changed=()=>{saveCatalogue();renderStock();if(R)refreshAll()};
+  $('stockList').querySelectorAll('[data-sstock]').forEach(inp=>inp.onchange=()=>{catalogue[+inp.dataset.sstock].stock=Math.max(0,parseInt(inp.value)||0);changed()});
+  $('stockList').querySelectorAll('[data-delchute]').forEach(a=>a.onclick=()=>{const[i,j]=a.dataset.delchute.split(':').map(Number);catalogue[i].chutes.splice(j,1);changed()});
+  $('stockList').querySelectorAll('[data-addchute]').forEach(b=>b.onclick=()=>{const i=+b.dataset.addchute;const w=parseFloat($('stockList').querySelector(`[data-cw="${i}"]`).value),h=parseFloat($('stockList').querySelector(`[data-ch="${i}"]`).value);
+    if(w>0&&h>0){catalogue[i].chutes.push({w,h});changed()}});
+}
+$('btnValidate').onclick=()=>{
+  if(!results)return;
+  const rows=results.glassRows.filter(r=>r.glass);
+  if(!confirm('Mettre à jour le stock avec ce projet ? Les plaques et chutes utilisées seront retirées, et les nouvelles chutes ajoutées.'))return;
+  LS.set('vit2_stock_backup',catalogue.map(c=>({id:c.id,stock:c.stock,chutes:c.chutes})));
+  const minS=settings.minChute*10;let added=0,usedSt=0,usedCh=0;
+  for(const row of rows){const g=row.glass;
+    const usedChIdx=row.pack.plates.filter(p=>p.type==='chute').map(p=>p.idx).sort((a,b)=>b-a);
+    for(const i of usedChIdx){g.chutes.splice(i,1);usedCh++}
+    g.stock=Math.max(0,(g.stock||0)-row.nStock);usedSt+=row.nStock;
+    for(const pl of row.pack.plates)for(const f of leftovers(pl,minS)){g.chutes.push({w:Math.floor(f.w/5)/2,h:Math.floor(f.h/5)/2});added++}
+  }
+  saveCatalogue();renderStock();$('btnStockUndo').classList.remove('hidden');
+  $('validateMsg').innerHTML=`<div class="hint">Stock mis à jour : ${usedSt} plaque(s) et ${usedCh} chute(s) retirées, ${added} nouvelle(s) chute(s) ajoutée(s). Les quantités ci-dessus tiennent maintenant compte du nouveau stock.</div>`;
+  refreshAll();
+};
+$('btnStockUndo').onclick=()=>{const b=LS.get('vit2_stock_backup',null);if(!b)return;
+  for(const x of b){const c=glassById(x.id);if(c){c.stock=x.stock;c.chutes=x.chutes}}
+  saveCatalogue();renderStock();$('btnStockUndo').classList.add('hidden');$('validateMsg').innerHTML='<div class="hint">Dernière mise à jour du stock annulée.</div>';if(R)refreshAll()};
+
+/* =====================================================================
+   Projets enregistrés (IndexedDB de l'appareil)
+   ===================================================================== */
+const DB={db:null,
+  open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{const rq=indexedDB.open('estimateur-vitrail',1);
+    rq.onupgradeneeded=()=>rq.result.createObjectStore('projets',{keyPath:'id'});rq.onsuccess=()=>{this.db=rq.result;res(this.db)};rq.onerror=()=>rej(rq.error)})},
+  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('projets',mode);const st=t.objectStore('projets');const rq=fn(st);t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error)})},
+  put(p){return this.tx('readwrite',st=>st.put(p))},all(){return this.tx('readonly',st=>st.getAll())},get(id){return this.tx('readonly',st=>st.get(id))},del(id){return this.tx('readwrite',st=>st.delete(id))}};
+function rleEncode(a){const out=[];let v=a[0],c=0;for(let i=0;i<a.length;i++){if(a[i]===v)c++;else{out.push(v,c);v=a[i];c=1}}out.push(v,c);return Uint32Array.from(out)}
+function rleDecode(r,n){const a=new Uint16Array(n);let p=0;for(let i=0;i<r.length;i+=2){a.fill(r[i],p,p+r[i+1]);p+=r[i+1]}return a}
+$('btnSaveProj').onclick=saveProject;
+async function saveProject(){
+  if(!R||!srcImg)return;
+  try{
+    const s=Math.min(1,2000/Math.max(srcImg.width,srcImg.height));const cv=document.createElement('canvas');cv.width=Math.round(srcImg.width*s);cv.height=Math.round(srcImg.height*s);
+    cv.getContext('2d').drawImage(srcImg,0,0,cv.width,cv.height);
+    const th=document.createElement('canvas');renderToCanvas(th,{view:'simulation'});const tc=document.createElement('canvas');const ts=120/Math.max(th.width,th.height);tc.width=Math.round(th.width*ts);tc.height=Math.round(th.height*ts);tc.getContext('2d').drawImage(th,0,0,tc.width,tc.height);
+    const p={id:currentProjectId||uid(),name:$('projectRef').value.trim()||'Projet sans nom',date:Date.now(),W:R.Wmm/10,H:R.Hmm/10,
+      image:cv.toDataURL('image/jpeg',0.88),corners:corners.map(([x,y])=>[x*s,y*s]),
+      det:{sens:settings.sens,minPiece:settings.minPiece,deltaE:settings.deltaE,leadU:settings.leadU},
+      labels:rleEncode(R.labels),groups:groups.map(g=>({id:g.id,glassId:g.glassId,manualRgb:g.manualRgb||null})),pg:[...pieces.values()].map(q=>[q.id,q.group]),cuts,thumb:tc.toDataURL('image/jpeg',0.8)};
+    await DB.put(p);currentProjectId=p.id;
+    $('saveMsg').innerHTML=`<div class="hint">Projet « ${esc(p.name)} » enregistré dans cet appareil.</div>`;renderProjects();
+  }catch(e){console.error(e);$('saveMsg').innerHTML='<div class="warn err">Enregistrement impossible : '+esc(e.message)+'</div>'}
+}
+async function renderProjects(){
+  let list=[];try{list=await DB.all()}catch(e){$('projList').innerHTML='<div class="hint">Enregistrement indisponible dans ce navigateur.</div>';return}
+  list.sort((a,b)=>b.date-a.date);
+  $('projList').innerHTML=list.length?list.map(p=>`<div class="tint-row"><img src="${p.thumb}" style="width:44px;height:44px;object-fit:contain;border-radius:3px;background:#111">
+    <div class="info"><b>${esc(p.name)}</b><br>${fmt1(p.W)} × ${fmt1(p.H)} cm · ${new Date(p.date).toLocaleDateString('fr-FR')} ${new Date(p.date).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</div>
+    <button class="btn" data-popen="${p.id}">Ouvrir</button><button class="btn danger" data-pdel="${p.id}"><i class="ti ti-trash"></i></button></div>`).join(''):'<div class="hint">Aucun projet enregistré pour l\'instant.</div>';
+  $('projList').querySelectorAll('[data-popen]').forEach(b=>b.onclick=()=>openProject(b.dataset.popen));
+  $('projList').querySelectorAll('[data-pdel]').forEach(b=>b.onclick=async()=>{if(!confirm('Supprimer ce projet de l\'appareil ?'))return;await DB.del(b.dataset.pdel);if(currentProjectId===b.dataset.pdel)currentProjectId=null;renderProjects()});
+}
+async function openProject(id){
+  const p=await DB.get(id);if(!p)return;busy(true,'Ouverture du projet…');
+  try{
+    const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=p.image});
+    srcImg=im;corners=p.corners;$('projectRef').value=p.name==='Projet sans nom'?'':p.name;$('width').value=p.W;$('height').value=p.H;
+    Object.assign(settings,p.det);saveSettings();loadSettingsUI();
+    $('dropZone').classList.add('hidden');$('cropBox').classList.remove('hidden');drawCrop();checkReady();await tick();
+    R=rectify(p.W*10,p.H*10);detectLead();
+    const lab=rleDecode(p.labels,R.w*R.h);R.labels=lab;
+    groups=p.groups.map(g=>Object.assign({},g,g.manualRgb?{}:{manualRgb:undefined}));groups.forEach(g=>{if(!g.manualRgb)delete g.manualRgb});
+    pieces=new Map(p.pg.map(([pid,g])=>[pid,{id:pid,group:g}]));cuts=p.cuts||[];proposedCuts=[];undoStack=[];
+    rebuildPieces();for(const q of pieces.values())if(q.group==null||!groupById(q.group))assignNearestGroup(q);numberPieces();
+    currentProjectId=p.id;$('afterAnalysis').classList.remove('hidden');$('analyzeMsg').innerHTML=`<div class="hint">Projet « ${esc(p.name)} » ouvert : ${pieces.size} pièces.</div>`;
+    refreshAll();$('projPanel').open=false;
+  }catch(e){console.error(e);alert('Impossible d\'ouvrir ce projet.')}
+  finally{busy(false)}
 }
 
 /* =====================================================================
@@ -933,31 +1277,32 @@ function renderCatalogue(){
     const c=catalogue[+inp.closest('tr').dataset.i];const f=inp.dataset.f;
     c[f]=f==='sens'?inp.checked:(['fw','fh','prix'].includes(f)?(parseFloat(inp.value)||0):inp.value);
     if((f==='fw'||f==='fh')&&c[f]<=0)c[f]=1;
-    saveCatalogue();if(R)refreshAll()});
+    saveCatalogue();renderStock();if(R)refreshAll()});
   $('catTable').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=catalogue[+b.dataset.del];
     if(!confirmDelete(c))return;catalogue.splice(+b.dataset.del,1);saveCatalogue();
-    for(const g of groups)if(g.glassId===c.id)g.glassId=null;renderCatalogue();if(R)refreshAll()});
+    for(const g of groups)if(g.glassId===c.id)g.glassId=null;renderCatalogue();renderStock();if(R)refreshAll()});
 }
 function confirmDelete(c){return window.confirm?confirm('Supprimer '+c.ref+' ('+c.nom+') du catalogue ?'):true}
-$('catAdd').onclick=()=>{catalogue.push({id:uid(),ref:'REF',nom:'Nouveau verre',fournisseur:'',hex:'#888888',fw:30,fh:20,mode:'plaque',prix:0,sens:false});saveCatalogue();renderCatalogue()};
+$('catAdd').onclick=()=>{catalogue.push({id:uid(),ref:'REF',nom:'Nouveau verre',fournisseur:'',hex:'#888888',fw:30,fh:20,mode:'plaque',prix:0,sens:false,stock:0,chutes:[]});saveCatalogue();renderCatalogue();renderStock()};
 $('catExport').onclick=()=>{const blob=new Blob([JSON.stringify({catalogue,settings},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='catalogue-vitrail.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
 $('catImportBtn').onclick=()=>$('catImport').click();
 $('catImport').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
-  if(Array.isArray(d.catalogue)){catalogue=d.catalogue;saveCatalogue()}if(d.settings){settings=Object.assign({},DEFAULTS,d.settings);saveSettings();loadSettingsUI()}
+  if(Array.isArray(d.catalogue)){catalogue=d.catalogue;catalogue.forEach(c=>{if(c.stock==null)c.stock=0;if(!Array.isArray(c.chutes))c.chutes=[]});saveCatalogue();renderStock()}if(d.settings){settings=Object.assign({},DEFAULTS,d.settings);saveSettings();loadSettingsUI()}
   renderCatalogue();if(R){autoAssignGlass();refreshAll()}}catch(err){alert('Fichier invalide.')}};r.readAsText(f);e.target.value=''};
 
 /* =====================================================================
    Réglages
    ===================================================================== */
-const SETTING_INPUTS=['marge','coeur','perteH','leadH','barH','prixBarH','leadU','barU','prixBarU'];
+const SETTING_INPUTS=['marge','coeur','perteH','leadH','barH','prixBarH','leadU','barU','prixBarU','maxPanel','minChute','spare'];
 function loadSettingsUI(){
-  SETTING_INPUTS.forEach(k=>$('s_'+k).value=settings[k]);
+  SETTING_INPUTS.forEach(k=>$('s_'+k).value=settings[k]);$('s_plombFournisseur').value=settings.plombFournisseur||'';
   $('sens').value=settings.sens;$('deltaE').value=settings.deltaE;$('minPiece').value=settings.minPiece;updSliderLabels();
 }
 function updSliderLabels(){$('sensVal').textContent=settings.sens;$('deltaEVal').textContent=settings.deltaE;$('minPieceVal').textContent=fmt1(settings.minPiece)+' cm²'}
 SETTING_INPUTS.forEach(k=>$('s_'+k).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){settings[k]=v;saveSettings();if(R)refreshAll()}}));
 ['sens','minPiece'].forEach(k=>$(k).addEventListener('input',e=>{settings[k]=parseFloat(e.target.value);saveSettings();updSliderLabels()}));
+$('s_plombFournisseur').addEventListener('change',e=>{settings.plombFournisseur=e.target.value.trim();saveSettings();if(R)refreshAll()});
 $('deltaE').addEventListener('input',e=>{settings.deltaE=parseFloat(e.target.value);saveSettings();updSliderLabels()});
 $('deltaE').addEventListener('change',()=>{if(R){pushUndo();clusterGroups();refreshAll()}});
 
@@ -1021,16 +1366,16 @@ function exportDevis(){
   // pages plans de coupe
   doc.addPage();y=18;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...PDF_GOLD);doc.text('PLANS DE COUPE PAR PLAQUE',M,y);y+=7;
   for(const row of r.glassRows){
-    const g=row.glass;const pw=40,sc2=pw/row.PW,ph=row.PH*sc2;
+    const g=row.glass;const sc2=40/Math.max(row.PW,row.PH),ph=row.PH*sc2;
     need(ph+14);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...PDF_DARK);
-    doc.text(pdfTxt(g?`${g.ref} ${g.nom} - ${g.fournisseur}`:`Non attribué (T${row.group.id})`)+` - ${row.nPl} plaque(s)`,M,y);y+=3;
+    doc.text(pdfTxt((g?`${g.ref} ${g.nom} - ${g.fournisseur}`:`Non attribué (T${row.group.id})`)+` - ${row.nNew} à acheter`+(row.nStock?`, ${row.nStock} du stock`:'')+(row.nChute?`, ${row.nChute} chute(s)`:'')),M,y);y+=3;
     let x=M;
-    row.pack.plates.forEach((pl,i)=>{if(x+pw>W-M){x=M;y+=ph+6;need(ph+6)}
-      doc.setDrawColor(150,140,120);doc.setLineWidth(0.2);doc.rect(x,y,pw,ph);
+    row.pack.plates.forEach((pl,i)=>{const pw=pl.w*sc2,phh=pl.h*sc2;if(x+pw>W-M){x=M;y+=ph+6;need(ph+6)}
+      doc.setDrawColor(150,140,120);doc.setLineWidth(0.2);doc.rect(x,y,pw,phh);
       const m=settings.marge;
-      for(const q of pl.placed){doc.setFillColor(...row.rgb.map(Math.round));doc.rect(x+(q.x+m/2)*sc2,y+(q.y+m/2)*sc2,(q.w-m)*sc2,(q.h-m)*sc2,'FD');
+      for(const q of pl.placed){doc.setFillColor(...(q.spare?row.rgb.map(v=>Math.round(v*0.5+127)):row.rgb.map(Math.round)));doc.rect(x+(q.x+m/2)*sc2,y+(q.y+m/2)*sc2,(q.w-m)*sc2,(q.h-m)*sc2,'FD');
         doc.setFontSize(Math.max(4,Math.min(7,Math.min(q.w,q.h)*sc2*1.6)));doc.setTextColor(0,0,0);doc.text(String(q.num),x+(q.x+q.w/2)*sc2,y+(q.y+q.h/2)*sc2+1,{align:'center'})}
-      doc.setFontSize(6);doc.setTextColor(...PDF_MID);doc.text('P'+(i+1),x,y+ph+3);x+=pw+4});
+      doc.setFontSize(6);doc.setTextColor(...PDF_MID);doc.text(pdfTxt({new:'Achat',stock:'Stock',chute:'Chute'}[pl.type]+' '+(i+1)),x,y+phh+3);x+=pw+4});
     y+=ph+9;
   }
   doc.save('devis-'+safeName()+'.pdf');
@@ -1042,87 +1387,85 @@ $('btnCalibres').onclick=()=>{if(R)exportGabarit('calibres')};
 function exportGabarit(kind){
   const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
   const PW=210,PH=297,MG=10,OV=10,CW=PW-2*MG,CH=PH-2*MG,SX=CW-OV,SY=CH-OV;
-  const Wmm=R.Wmm,Hmm=R.Hmm;
-  const cols=Math.max(1,Math.ceil((Wmm-OV)/SX)),rows=Math.max(1,Math.ceil((Hmm-OV)/SY));
-  const total=cols*rows;const ref=pdfTxt($('projectRef').value.trim()||'Vitrail');
+  const Wmm=R.Wmm;const ref=pdfTxt($('projectRef').value.trim()||'Vitrail');
   const title=kind==='carton'?'CARTON DE MONTAGE':'CALIBRES DE COUPE';
   const glassOf=p=>{const g=groupById(p.group);return g?glassById(g.glassId):null};
-  // ---- page d'assemblage
-  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...PDF_GOLD);doc.text(title+' - ECHELLE 1',MG,18);
-  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PDF_DARK);
-  const intro=[`Projet : ${ref}  ·  ${Wmm/10} × ${Hmm/10} cm  ·  ${total} feuilles A4 (${rows} lignes × ${cols} colonnes)`,
-    'Imprimez à 100 % (taille réelle, sans ajustement à la page). Contrôlez la règle de 50 mm en haut de chaque feuille.',
-    'Assemblage : coupez la marge gauche et la marge haute de chaque feuille le long du pointillé,',
-    'puis posez-la sur la feuille voisine en superposant les croix de repère (1 cm de recouvrement).',
-    kind==='carton'?`Traits à l'épaisseur du cœur du plomb (${settings.coeur} mm). Chaque pièce porte son numéro et sa référence de verre.`
-      :`Chaque pièce est déjà réduite de la moitié du cœur du plomb (${fmt2(settings.coeur/2)} mm par côté). Découpez sur le trait. Flèche = sens du verre.`];
-  intro.forEach((t,i)=>doc.text(pdfTxt(t),MG,27+i*5));
-  // plan d'assemblage
-  const mapW=PW-2*MG,mapH=PH-70-MG;const ms=Math.min(mapW/Wmm,mapH/Hmm);const mx0=MG+(mapW-Wmm*ms)/2,my0=58;
-  doc.setDrawColor(...PDF_DARK);doc.setLineWidth(0.15);
-  for(const p of pieces.values())for(const lp of p.loops){pdfPath(doc,lp,x=>mx0+x*ms,y=>my0+y*ms);doc.stroke()}
-  doc.setDrawColor(...PDF_GOLD);doc.setLineWidth(0.4);doc.setFontSize(9);doc.setTextColor(...PDF_GOLD);
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*SX,y=r*SY,w=Math.min(CW,Wmm-x),h=Math.min(CH,Hmm-y);
-    doc.rect(mx0+x*ms,my0+y*ms,w*ms,h*ms);doc.text(`${r+1}-${c+1}`,mx0+(x+w/2)*ms,my0+(y+h/2)*ms,{align:'center'})}
-  // ---- feuilles
-  const crossesX=[],crossesY=[];
-  for(let c=1;c<cols;c++)crossesX.push(c*SX+OV/2);
-  for(let r=1;r<rows;r++)crossesY.push(r*SY+OV/2);
-  let page=0;
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
-    doc.addPage();page++;
-    const ox=c*SX,oy=r*SY;const tx=x=>MG+x-ox,ty=y=>MG+y-oy;
-    // en-tête dans la marge
-    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...PDF_MID);
-    doc.text(pdfTxt(`${title} · ${ref} · feuille ${r+1}-${c+1} (ligne ${r+1}, colonne ${c+1}) · ${page}/${total}`),MG,6.5);
-    // règle 50 mm
-    doc.setDrawColor(0,0,0);doc.setLineWidth(0.25);const rx=PW-MG-50,ry=6;doc.line(rx,ry,rx+50,ry);
-    for(let t=0;t<=50;t+=10)doc.line(rx+t,ry-(t%50===0?2:1),rx+t,ry);doc.setFontSize(6);doc.text('50 mm',rx+25,ry+3,{align:'center'});
-    // zone de contenu (clip)
-    doc.saveGraphicsState();doc.rect(MG,MG,CW,CH,null);doc.clip();doc.discardPath();
-    // contour du vitrail
-    doc.setDrawColor(0,0,0);
-    const vis=lp=>{const b=lp._bb||(lp._bb=aabb(lp));return b.x1>=ox-2&&b.x0<=ox+CW+2&&b.y1>=oy-2&&b.y0<=oy+CH+2};
-    if(kind==='carton'){
-      doc.setLineWidth(Math.max(0.2,settings.coeur));doc.setLineJoin('round');
-      for(const p of pieces.values())for(const lp of p.loops){if(!vis(lp))continue;pdfPath(doc,lp,tx,ty);doc.stroke()}
-      doc.setLineWidth(0.3);doc.rect(tx(0),ty(0),Wmm,Hmm);
-    }else{
-      doc.setLineWidth(0.25);doc.setLineJoin('miter');
-      for(const p of pieces.values())for(const lp of p.inset){if(!vis(lp))continue;pdfPath(doc,lp,tx,ty);doc.stroke()}
-      doc.setLineWidth(0.15);doc.setDrawColor(170,170,170);doc.setLineDashPattern([1,1.5],0);doc.rect(tx(0),ty(0),Wmm,Hmm);doc.setLineDashPattern([],0);doc.setDrawColor(0,0,0);
+  const pans=panelRanges();const multi=pans.length>1;
+  pans.forEach((pan,pi)=>{
+    const py0=pan.y0,Hmm=pan.y1-pan.y0;const pp=[...pieces.values()].filter(p=>panelOf(p)===pi);
+    const ptitle=multi?`${title} - PANNEAU ${pi+1}/${pans.length}`:title;
+    const cols=Math.max(1,Math.ceil((Wmm-OV)/SX)),rows=Math.max(1,Math.ceil((Hmm-OV)/SY));const total=cols*rows;
+    if(pi)doc.addPage();
+    // ---- page d'assemblage
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...PDF_GOLD);doc.text(ptitle+' - ECHELLE 1',MG,18);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PDF_DARK);
+    const intro=[`Projet : ${ref}  ·  ${multi?'panneau ':''}${fmt1(Wmm/10)} × ${fmt1(Hmm/10)} cm  ·  ${total} feuilles A4 (${rows} lignes × ${cols} colonnes)`,
+      'Imprimez à 100 % (taille réelle, sans ajustement à la page). Contrôlez la règle de 50 mm en haut de chaque feuille.',
+      'Assemblage : coupez la marge gauche et la marge haute de chaque feuille le long du pointillé,',
+      'puis posez-la sur la feuille voisine en superposant les croix de repère (1 cm de recouvrement).',
+      kind==='carton'?`Traits à l'épaisseur du cœur du plomb (${settings.coeur} mm). Chaque pièce porte son numéro et sa référence de verre.`
+        :`Chaque pièce est déjà réduite de la moitié du cœur du plomb (${fmt2(settings.coeur/2)} mm par côté). Découpez sur le trait. Flèche = sens du verre.`];
+    intro.forEach((t,i)=>doc.text(pdfTxt(t),MG,27+i*5));
+    const mapW=PW-2*MG,mapH=PH-70-MG;const ms=Math.min(mapW/Wmm,mapH/Hmm);const mx0=MG+(mapW-Wmm*ms)/2,my0=58;
+    doc.setDrawColor(...PDF_DARK);doc.setLineWidth(0.15);
+    for(const p of pp)for(const lp of p.loops){pdfPath(doc,lp,x=>mx0+x*ms,y=>my0+(y-py0)*ms);doc.stroke()}
+    doc.setDrawColor(...PDF_GOLD);doc.setLineWidth(0.4);doc.setFontSize(9);doc.setTextColor(...PDF_GOLD);
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*SX,y=r*SY,w=Math.min(CW,Wmm-x),h=Math.min(CH,Hmm-y);
+      doc.rect(mx0+x*ms,my0+y*ms,w*ms,h*ms);doc.text(`${r+1}-${c+1}`,mx0+(x+w/2)*ms,my0+(y+h/2)*ms,{align:'center'})}
+    // ---- feuilles
+    const crossesX=[],crossesY=[];
+    for(let c=1;c<cols;c++)crossesX.push(c*SX+OV/2);
+    for(let r=1;r<rows;r++)crossesY.push(r*SY+OV/2);
+    let page=0;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      doc.addPage();page++;
+      const ox=c*SX,oy=r*SY;const tx=x=>MG+x-ox,ty=y=>MG+y-oy,tyP=y=>ty(y-py0);
+      doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...PDF_MID);
+      doc.text(pdfTxt(`${ptitle} · ${ref} · feuille ${r+1}-${c+1} (ligne ${r+1}, colonne ${c+1}) · ${page}/${total}`),MG,6.5);
+      doc.setDrawColor(0,0,0);doc.setLineWidth(0.25);const rx=PW-MG-50,ry=6;doc.line(rx,ry,rx+50,ry);
+      for(let t=0;t<=50;t+=10)doc.line(rx+t,ry-(t%50===0?2:1),rx+t,ry);doc.setFontSize(6);doc.text('50 mm',rx+25,ry+3,{align:'center'});
+      doc.saveGraphicsState();doc.rect(MG,MG,CW,CH,null);doc.clip();doc.discardPath();
+      doc.setDrawColor(0,0,0);
+      const vis=lp=>{const b=lp._bb||(lp._bb=aabb(lp));return b.x1>=ox-2&&b.x0<=ox+CW+2&&b.y1-py0>=oy-2&&b.y0-py0<=oy+CH+2};
+      if(kind==='carton'){
+        doc.setLineWidth(Math.max(0.2,settings.coeur));doc.setLineJoin('round');
+        for(const p of pp)for(const lp of p.loops){if(!vis(lp))continue;pdfPath(doc,lp,tx,tyP);doc.stroke()}
+        doc.setLineWidth(0.3);doc.rect(tx(0),ty(0),Wmm,Hmm);
+      }else{
+        doc.setLineWidth(0.25);doc.setLineJoin('miter');
+        for(const p of pp)for(const lp of p.inset){if(!vis(lp))continue;pdfPath(doc,lp,tx,tyP);doc.stroke()}
+        doc.setLineWidth(0.15);doc.setDrawColor(170,170,170);doc.setLineDashPattern([1,1.5],0);doc.rect(tx(0),ty(0),Wmm,Hmm);doc.setLineDashPattern([],0);doc.setDrawColor(0,0,0);
+      }
+      for(const p of pp){if(!p.labelPt)continue;const x=p.labelPt[0],y=p.labelPt[1]-py0;
+        if(x<ox-30||x>ox+CW+30||y<oy-30||y>oy+CH+30)continue;
+        const gl=glassOf(p);const fs=Math.max(5,Math.min(12,p.inR*1.6));
+        doc.setFont('helvetica','bold');doc.setFontSize(fs);doc.setTextColor(0,0,0);doc.text(String(p.num),tx(x),ty(y),{align:'center',baseline:'middle'});
+        doc.setFont('helvetica','normal');doc.setFontSize(Math.max(4,fs*0.55));doc.setTextColor(80,80,80);
+        doc.text(pdfTxt(gl?gl.ref:'T'+p.group),tx(x),ty(y)+fs*0.42,{align:'center',baseline:'middle'});
+        if(kind==='calibres'&&gl&&gl.sens){doc.setDrawColor(80,80,80);doc.setLineWidth(0.2);const ax=tx(x)+fs*0.6,ay=ty(y);doc.line(ax,ay-fs*0.4,ax,ay+fs*0.4);doc.line(ax,ay-fs*0.4,ax-0.8,ay-fs*0.4+1.2);doc.line(ax,ay-fs*0.4,ax+0.8,ay-fs*0.4+1.2)}
+        if(p.risks&&p.risks.length){doc.setFontSize(Math.max(4,fs*0.5));doc.setTextColor(200,110,0);doc.text('! fragile',tx(x),ty(y)+fs*0.8,{align:'center',baseline:'middle'})}
+      }
+      doc.setDrawColor(220,40,40);doc.setLineWidth(0.25);
+      const cross=(x,y)=>{const X=tx(x),Y=ty(y);doc.line(X-4,Y,X+4,Y);doc.line(X,Y-4,X,Y+4);doc.circle(X,Y,1.6)};
+      const ysForX=[];for(let rr=0;rr<rows;rr++){const y0=rr*SY,y1=Math.min(Hmm,y0+CH);ysForX.push(y0+(y1-y0)*0.25,y0+(y1-y0)*0.75)}
+      const xsForY=[];for(let cc=0;cc<cols;cc++){const x0=cc*SX,x1=Math.min(Wmm,x0+CW);xsForY.push(x0+(x1-x0)*0.25,x0+(x1-x0)*0.75)}
+      for(const x of crossesX)for(const y of ysForX)cross(x,y);
+      for(const y of crossesY)for(const x of xsForY)cross(x,y);
+      for(const x of crossesX)for(const y of crossesY)cross(x,y);
+      doc.restoreGraphicsState();
+      doc.setDrawColor(120,120,120);doc.setLineWidth(0.2);doc.setLineDashPattern([2,2],0);
+      if(c>0)doc.line(MG,MG,MG,PH-MG);if(r>0)doc.line(MG,MG,PW-MG,MG);
+      doc.setLineDashPattern([],0);
+      if(c>0){doc.setFontSize(6);doc.setTextColor(...PDF_MID);doc.text('couper ici',MG-1.5,PH/2,{angle:90,align:'center'})}
     }
-    // étiquettes
-    for(const p of pieces.values()){if(!p.labelPt)continue;const[x,y]=p.labelPt;
-      if(x<ox-30||x>ox+CW+30||y<oy-30||y>oy+CH+30)continue;
-      const gl=glassOf(p);const fs=Math.max(5,Math.min(12,p.inR*1.6));
-      doc.setFont('helvetica','bold');doc.setFontSize(fs);doc.setTextColor(0,0,0);doc.text(String(p.num),tx(x),ty(y),{align:'center',baseline:'middle'});
-      doc.setFont('helvetica','normal');doc.setFontSize(Math.max(4,fs*0.55));doc.setTextColor(80,80,80);
-      doc.text(pdfTxt(gl?gl.ref:'T'+p.group),tx(x),ty(y)+fs*0.42,{align:'center',baseline:'middle'});
-      if(kind==='calibres'&&gl&&gl.sens){doc.setDrawColor(80,80,80);doc.setLineWidth(0.2);const ax=tx(x)+fs*0.6,ay=ty(y);doc.line(ax,ay-fs*0.4,ax,ay+fs*0.4);doc.line(ax,ay-fs*0.4,ax-0.8,ay-fs*0.4+1.2);doc.line(ax,ay-fs*0.4,ax+0.8,ay-fs*0.4+1.2)}
-    }
-    // croix de repère dans les zones de recouvrement
-    doc.setDrawColor(220,40,40);doc.setLineWidth(0.25);
-    const cross=(x,y)=>{const X=tx(x),Y=ty(y);doc.line(X-4,Y,X+4,Y);doc.line(X,Y-4,X,Y+4);doc.circle(X,Y,1.6)};
-    const ysForX=[];for(let rr=0;rr<rows;rr++){const y0=rr*SY,y1=Math.min(Hmm,y0+CH);ysForX.push(y0+(y1-y0)*0.25,y0+(y1-y0)*0.75)}
-    const xsForY=[];for(let cc=0;cc<cols;cc++){const x0=cc*SX,x1=Math.min(Wmm,x0+CW);xsForY.push(x0+(x1-x0)*0.25,x0+(x1-x0)*0.75)}
-    for(const x of crossesX)for(const y of ysForX)cross(x,y);
-    for(const y of crossesY)for(const x of xsForY)cross(x,y);
-    for(const x of crossesX)for(const y of crossesY)cross(x,y);
-    doc.restoreGraphicsState();
-    // pointillés de coupe (marges gauche / haut)
-    doc.setDrawColor(120,120,120);doc.setLineWidth(0.2);doc.setLineDashPattern([2,2],0);
-    if(c>0)doc.line(MG,MG,MG,PH-MG);if(r>0)doc.line(MG,MG,PW-MG,MG);
-    doc.setLineDashPattern([],0);
-    if(c>0){doc.setFontSize(6);doc.setTextColor(...PDF_MID);doc.text('couper ici',MG-1.5,PH/2,{angle:90,align:'center'})}
-  }
+  });
   doc.save((kind==='carton'?'carton-':'calibres-')+safeName()+'.pdf');
 }
 
 /* =====================================================================
    Démarrage
    ===================================================================== */
-loadSettingsUI();renderCatalogue();
+loadSettingsUI();renderCatalogue();renderStock();renderProjects();
 </script>
 </body>
 </html>
