@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estimateur de Vitrail</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --lead:#1a1a2e;--lead-mid:#16213e;
+  --gold:#c9a84c;--gold-light:#e8cc80;--gold-dim:#7a6230;
+  --text-bright:#f0e8d0;--text-mid:#a89878;--text-dim:#7a6e58;
+  --border-lead:rgba(201,168,76,0.25);--border-glow:rgba(201,168,76,0.55);
+  --red:#f08080;--green:#6fd3a0;--blue:#6aaee8;
+}
+html,body{background:var(--lead);font-family:'Inter',sans-serif;color:var(--text-bright)}
+body{min-height:100vh}
+.site-header{text-align:center;padding:1.6rem 1rem 1.2rem;position:relative}
+.site-header::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:160px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.header-gems{display:flex;justify-content:center;gap:5px;margin-bottom:12px}
+.gem{width:15px;height:20px;clip-path:polygon(50% 0%,100% 35%,85% 100%,15% 100%,0% 35%);opacity:0.85}
+.site-header h1{font-family:'Cinzel',serif;font-size:24px;font-weight:600;color:var(--gold-light);letter-spacing:0.14em;text-transform:uppercase}
+.site-header .tagline{font-size:12px;color:var(--text-mid);letter-spacing:0.06em;margin-top:6px;font-weight:300}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px 3rem}
+.panel{background:var(--lead-mid);border:0.5px solid var(--border-lead);border-radius:4px;padding:1.1rem;margin-bottom:12px;position:relative}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent)}
+.panel-title{font-family:'Cinzel',serif;font-size:11px;font-weight:600;color:var(--gold);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.9rem;display:flex;align-items:center;gap:8px}
+.panel-title .num{display:inline-flex;width:20px;height:20px;border-radius:50%;border:0.5px solid var(--gold);align-items:center;justify-content:center;font-size:10px}
+.panel-title::after{content:'';flex:1;height:0.5px;background:linear-gradient(90deg,var(--border-lead),transparent)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields.three{grid-template-columns:1fr 1fr 1fr}
+.field label{font-size:10.5px;letter-spacing:0.07em;color:var(--text-mid);display:block;margin-bottom:5px;font-weight:500;text-transform:uppercase}
+.field input[type=text],.field input[type=number],.field select{width:100%;background:rgba(0,0,0,0.3);border:0.5px solid var(--border-lead);border-radius:3px;padding:9px 11px;font-size:14px;color:var(--text-bright);font-family:'Inter',sans-serif}
+.field input:focus,.field select:focus{outline:none;border-color:var(--gold)}
+.field-full{grid-column:1/-1}
+.unit{font-size:10.5px;color:var(--text-dim);margin-top:3px}
+.drop-zone{border:1px dashed var(--gold-dim);border-radius:4px;padding:1.6rem 1rem;text-align:center;cursor:pointer;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(0,0,0,0.2)}
+.drop-zone:hover{border-color:var(--gold)}
+.drop-icon{font-size:30px;color:var(--gold-dim)}
+.drop-text{font-size:13px;color:var(--text-mid)}
+.drop-hint{font-size:11px;color:var(--text-dim)}
+.cta{background:linear-gradient(135deg,var(--gold-dim),var(--gold));border:none;border-radius:3px;padding:12px 20px;font-family:'Cinzel',serif;font-size:12px;font-weight:600;letter-spacing:0.12em;color:var(--lead);cursor:pointer;width:100%;text-transform:uppercase}
+.cta:disabled{opacity:0.3;cursor:not-allowed}
+.btn{background:transparent;border:0.5px solid var(--border-glow);border-radius:3px;padding:8px 12px;font-size:11px;letter-spacing:0.06em;color:var(--gold-light);cursor:pointer;font-family:'Inter',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:rgba(201,168,76,0.1)}
+.btn.active{background:rgba(201,168,76,0.22);border-color:var(--gold)}
+.btn.danger{border-color:rgba(240,128,128,0.5);color:var(--red)}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn-row.grid3{display:grid;grid-template-columns:1fr 1fr 1fr}
+.hint{font-size:11.5px;color:var(--text-mid);margin-top:8px;line-height:1.5}
+.warn{font-size:12px;color:#ffcf7a;background:rgba(255,190,80,0.08);border:0.5px solid rgba(255,190,80,0.35);border-radius:3px;padding:8px 10px;margin-top:8px;line-height:1.45}
+.err{color:var(--red);border-color:rgba(240,128,128,0.4);background:rgba(240,128,128,0.08)}
+.stage{position:relative;width:100%;background:#0d0d1a;border:0.5px solid var(--border-lead);border-radius:3px;overflow:hidden}
+.stage canvas{display:block;width:100%;height:auto;touch-action:none}
+.hidden{display:none !important}
+.slider-wrap label{font-size:10.5px;color:var(--text-mid);letter-spacing:0.06em;display:block;margin-bottom:6px;text-transform:uppercase}
+.slider-row{display:flex;align-items:center;gap:10px}
+input[type=range]{-webkit-appearance:none;flex:1;height:3px;background:rgba(201,168,76,0.25);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--gold);border-radius:50%;border:2px solid var(--lead)}
+.slider-val{font-size:12px;font-weight:500;color:var(--gold-light);min-width:42px;text-align:right}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.card{background:rgba(0,0,0,0.3);border:0.5px solid var(--border-lead);border-radius:4px;padding:12px 8px;text-align:center}
+.card .l{font-size:9.5px;color:var(--text-dim);letter-spacing:0.07em;text-transform:uppercase;margin-bottom:5px}
+.card .v{font-size:21px;font-weight:300}
+.card .s{font-size:10px;color:var(--text-dim);margin-top:2px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th{text-align:left;font-size:9.5px;color:var(--gold);letter-spacing:0.08em;font-family:'Cinzel',serif;padding:7px 6px;border-bottom:0.5px solid var(--border-lead);text-transform:uppercase;white-space:nowrap}
+table.t td{padding:7px 6px;border-bottom:0.5px solid rgba(201,168,76,0.08);vertical-align:middle}
+table.t td.n{text-align:right;white-space:nowrap}
+table.t tr.total td{border-top:0.5px solid var(--gold-dim);font-weight:500;color:var(--gold-light)}
+.sw{width:22px;height:22px;border-radius:3px;border:0.5px solid rgba(255,255,255,0.2);display:inline-block;vertical-align:middle;flex-shrink:0}
+.cat input,.cat select{background:rgba(0,0,0,0.35);border:0.5px solid var(--border-lead);border-radius:3px;padding:5px 6px;font-size:12px;color:var(--text-bright);font-family:'Inter',sans-serif;width:100%}
+.cat input[type=color]{padding:0;width:34px;height:28px;border:none;background:none}
+.cat input[type=checkbox]{width:18px;height:18px}
+.tint-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:0.5px solid rgba(201,168,76,0.1);flex-wrap:wrap}
+.tint-row .info{flex:1;min-width:120px;font-size:12px;color:var(--text-mid)}
+.tint-row .info b{color:var(--text-bright);font-weight:500}
+.tint-row select{flex:2;min-width:180px;background:rgba(0,0,0,0.35);border:0.5px solid var(--border-lead);border-radius:3px;padding:7px;font-size:12.5px;color:var(--text-bright)}
+.alt{width:100%;font-size:11px;color:var(--text-dim);padding-left:32px;line-height:1.5}
+.alt a{color:var(--blue);cursor:pointer;text-decoration:underline}
+.chooser{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding:10px;background:rgba(0,0,0,0.25);border-radius:3px}
+.chooser button{display:flex;align-items:center;gap:6px;background:transparent;border:0.5px solid var(--border-lead);color:var(--text-bright);border-radius:3px;padding:5px 8px;font-size:11.5px;cursor:pointer}
+.plates{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.plates svg{background:rgba(255,255,255,0.04);border:0.5px solid var(--border-lead);border-radius:2px}
+.glass-block{padding:10px 0;border-bottom:0.5px solid rgba(201,168,76,0.12)}
+.glass-head{display:flex;align-items:center;gap:10px;font-size:13px}
+.glass-head .meta{font-size:11px;color:var(--text-dim)}
+.busy{position:fixed;inset:0;background:rgba(10,10,20,0.7);display:flex;align-items:center;justify-content:center;z-index:50;font-family:'Cinzel',serif;color:var(--gold-light);letter-spacing:0.1em;font-size:14px}
+details.panel summary{cursor:pointer;list-style:none}
+details.panel summary::-webkit-details-marker{display:none}
+.site-footer{text-align:center;padding:1rem;font-size:11px;color:var(--text-dim);border-top:0.5px solid var(--border-lead)}
+@media(max-width:600px){
+  .summary{grid-template-columns:1fr 1fr}
+  .fields.three{grid-template-columns:1fr 1fr}
+  .btn-row.grid3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-gems">
+    <div class="gem" style="background:#e85d5d"></div><div class="gem" style="background:#e8a830"></div>
+    <div class="gem" style="background:#1ea064"></div><div class="gem" style="background:#3882d2"></div>
+    <div class="gem" style="background:#8a4fd0"></div><div class="gem" style="background:#e85d5d"></div>
+  </div>
+  <h1>Estimateur de Vitrail</h1>
+  <p class="tagline">V2 · Pièces, coupe sur plaques, plomb en barres, gabarits à l'échelle 1</p>
+</header>
+
+<div class="wrap">
+
+  <!-- 1. PROJET -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">1</span>Projet</div>
+    <div class="fields">
+      <div class="field field-full"><label>Référence / nom du projet</label>
+        <input type="text" id="projectRef" placeholder="ex. VT-2026-001 — Église Saint-Pierre"></div>
+      <div class="field"><label>Largeur du vitrail</label><input type="number" id="width" placeholder="ex. 70" min="1" step="0.1"><div class="unit">cm, cadre U compris</div></div>
+      <div class="field"><label>Hauteur du vitrail</label><input type="number" id="height" placeholder="ex. 100" min="1" step="0.1"><div class="unit">cm, cadre U compris</div></div>
+    </div>
+  </div>
+
+  <!-- 2. IMAGE + CADRAGE -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">2</span>Image et cadrage</div>
+    <div class="drop-zone" id="dropZone">
+      <i class="ti ti-photo-up drop-icon"></i>
+      <p class="drop-text">Touchez pour charger une photo ou une maquette scannée</p>
+      <p class="drop-hint">JPG, PNG, WebP, PDF (1re page)</p>
+    </div>
+    <input type="file" id="fileInput" accept="image/*,.pdf,application/pdf" class="hidden">
+    <div id="cropBox" class="hidden">
+      <div class="stage"><canvas id="cropCv"></canvas></div>
+      <p class="hint">Déplacez les 4 poignées sur les <b>coins extérieurs du vitrail</b> (bord du plomb U). L'image sera redressée aux dimensions saisies, même si la photo est prise de biais.</p>
+      <div class="btn-row">
+        <button class="btn" id="btnFull"><i class="ti ti-maximize"></i> Image entière</button>
+        <button class="btn danger" id="btnClear"><i class="ti ti-x"></i> Changer d'image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. ANALYSE -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">3</span>Détection des pièces</div>
+    <div class="fields three">
+      <div class="slider-wrap"><label>Sensibilité plomb</label><div class="slider-row"><input type="range" id="sens" min="0" max="100" step="1"><span class="slider-val" id="sensVal"></span></div></div>
+      <div class="slider-wrap"><label>Regroupement teintes</label><div class="slider-row"><input type="range" id="deltaE" min="4" max="40" step="1"><span class="slider-val" id="deltaEVal"></span></div></div>
+      <div class="slider-wrap"><label>Pièce mini</label><div class="slider-row"><input type="range" id="minPiece" min="0.2" max="10" step="0.2"><span class="slider-val" id="minPieceVal"></span></div></div>
+    </div>
+    <p class="hint">Plus de sensibilité = plus de traits reconnus comme du plomb. Regroupement : écart de couleur en dessous duquel deux pièces sont considérées comme le même verre.</p>
+    <button class="cta" id="analyzeBtn" style="margin-top:12px" disabled>✦ Analyser le vitrail</button>
+    <div id="analyzeMsg"></div>
+  </div>
+
+  <div id="afterAnalysis" class="hidden">
+
+  <!-- 4. CORRECTION -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">4</span>Pièces — vérification et correction</div>
+    <div class="tabs">
+      <button class="btn active" data-view="pieces">Photo + pièces</button>
+      <button class="btn" data-view="teintes">Teintes</button>
+      <button class="btn" data-view="plombs">Plombs détectés</button>
+    </div>
+    <div class="stage"><canvas id="viewCv"></canvas></div>
+    <div class="btn-row">
+      <button class="btn" data-mode="merge"><i class="ti ti-arrows-join"></i> Fusionner</button>
+      <button class="btn" data-mode="split"><i class="ti ti-slice"></i> Couper</button>
+      <button class="btn" data-mode="tint"><i class="ti ti-palette"></i> Changer de teinte</button>
+      <button class="btn" id="btnUndo"><i class="ti ti-arrow-back-up"></i> Annuler</button>
+    </div>
+    <p class="hint" id="modeHint">Vérifiez que chaque pièce porte un numéro. Choisissez un outil pour corriger.</p>
+    <div id="chooser" class="chooser hidden"></div>
+  </div>
+
+  <!-- 5. TEINTES -> VERRES -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">5</span>Teintes et verres du catalogue</div>
+    <div id="tints"></div>
+    <p class="hint">Chaque teinte détectée est reliée au verre du catalogue le plus proche. Changez le choix si besoin, ou créez le verre dans le catalogue à partir de la teinte.</p>
+  </div>
+
+  <!-- 6. RESULTATS -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">6</span>Quantités et coût</div>
+    <div class="summary" id="summary"></div>
+    <div id="glassResults"></div>
+    <div id="leadResults" style="margin-top:14px"></div>
+    <div id="totalResults" style="margin-top:12px"></div>
+  </div>
+
+  <!-- 7. EXPORTS -->
+  <div class="panel">
+    <div class="panel-title"><span class="num">7</span>Documents</div>
+    <div class="btn-row grid3">
+      <button class="btn" id="btnDevis"><i class="ti ti-file-invoice"></i> Devis matières (PDF)</button>
+      <button class="btn" id="btnCarton"><i class="ti ti-layout-grid"></i> Carton de montage A4</button>
+      <button class="btn" id="btnCalibres"><i class="ti ti-scissors"></i> Calibres de coupe A4</button>
+    </div>
+    <p class="hint">Gabarits à l'échelle 1, découpés en feuilles A4 avec 1 cm de recouvrement et croix de repère. <b>Imprimez à 100 % (taille réelle, sans ajustement)</b> et vérifiez la règle de 50 mm en haut de chaque feuille.</p>
+  </div>
+
+  </div>
+
+  <!-- REGLAGES -->
+  <details class="panel" id="settingsPanel">
+    <summary class="panel-title" style="margin-bottom:0"><i class="ti ti-settings"></i>Réglages plomb et coupe</summary>
+    <div class="fields three" style="margin-top:14px">
+      <div class="field"><label>Marge de coupe</label><input type="number" id="s_marge" min="0" step="0.5"><div class="unit">mm autour de chaque pièce</div></div>
+      <div class="field"><label>Cœur du plomb</label><input type="number" id="s_coeur" min="0" step="0.1"><div class="unit">mm (âme), retiré des gabarits</div></div>
+      <div class="field"><label>Pertes plomb H</label><input type="number" id="s_perteH" min="0" step="1"><div class="unit">% de chutes de barre</div></div>
+      <div class="field"><label>Plomb H — largeur</label><input type="number" id="s_leadH" min="1" step="0.5"><div class="unit">mm</div></div>
+      <div class="field"><label>Plomb H — barre</label><input type="number" id="s_barH" min="0.1" step="0.1"><div class="unit">longueur en m</div></div>
+      <div class="field"><label>Plomb H — prix</label><input type="number" id="s_prixBarH" min="0" step="0.01"><div class="unit">€ par barre</div></div>
+      <div class="field"><label>Plomb U — largeur</label><input type="number" id="s_leadU" min="1" step="0.5"><div class="unit">mm</div></div>
+      <div class="field"><label>Plomb U — barre</label><input type="number" id="s_barU" min="0.1" step="0.1"><div class="unit">longueur en m</div></div>
+      <div class="field"><label>Plomb U — prix</label><input type="number" id="s_prixBarU" min="0" step="0.01"><div class="unit">€ par barre</div></div>
+    </div>
+  </details>
+
+  <!-- CATALOGUE -->
+  <details class="panel" id="catPanel">
+    <summary class="panel-title" style="margin-bottom:0"><i class="ti ti-books"></i>Catalogue des verres</summary>
+    <p class="hint">Enregistré dans ce téléphone / navigateur. « Sens » = verre texturé ou veiné dont le sens doit être respecté (pas de rotation à la coupe). Prix au choix par plaque ou au m².</p>
+    <div class="tbl-wrap" style="margin-top:10px"><table class="t cat" id="catTable"></table></div>
+    <div class="btn-row">
+      <button class="btn" id="catAdd"><i class="ti ti-plus"></i> Ajouter un verre</button>
+      <button class="btn" id="catExport"><i class="ti ti-download"></i> Sauvegarder (fichier)</button>
+      <button class="btn" id="catImportBtn"><i class="ti ti-upload"></i> Restaurer</button>
+      <input type="file" id="catImport" accept=".json,application/json" class="hidden">
+    </div>
+  </details>
+
+</div>
+<footer class="site-footer">Estimateur de Vitrail V2 · Document informatif</footer>
+<canvas id="pdfCanvas" class="hidden"></canvas>
+<div class="busy hidden" id="busy">Analyse en cours…</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+'use strict';
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* =====================================================================
+   Stockage local
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const LS={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const DEFAULTS={sens:50,deltaE:22,minPiece:1,marge:5,coeur:1.5,perteH:10,leadH:6,barH:2,prixBarH:0,leadU:8,barU:2,prixBarU:0};
+let settings=Object.assign({},DEFAULTS,LS.get('vit2_settings',{}));
+function saveSettings(){LS.set('vit2_settings',settings)}
+
+function uid(){return 'v'+Math.random().toString(36).slice(2,9)}
+function seedCatalogue(){
+  const base=[['Rouge','#c0272d'],['Orange','#e2711d'],['Jaune','#f2c230'],['Vert clair','#8cc63f'],['Vert foncé','#2e7d32'],
+    ['Turquoise','#2bb3b1'],['Bleu clair','#6fa8dc'],['Bleu roi','#1f4fb4'],['Violet','#7b4fa0'],['Rose / mauve','#c9a0c8'],['Ambre','#c98a2b'],['Incolore','#e8ecef']];
+  return base.map(([n,h],i)=>({id:uid(),ref:'EX-'+String(i+1).padStart(2,'0'),nom:n,fournisseur:'Exemple — à compléter',hex:h,fw:30,fh:20,mode:'plaque',prix:10,sens:false}));
+}
+let catalogue=LS.get('vit2_catalogue',null)||seedCatalogue();
+function saveCatalogue(){LS.set('vit2_catalogue',catalogue)}
+
+/* =====================================================================
+   Couleurs
+   ===================================================================== */
+function hexToRgb(h){h=(h||'#000000').replace('#','');return[parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]}
+function rgbHex(c){return '#'+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
+function rgb2lab([r,g,b]){
+  const f=c=>{c/=255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4)};
+  const R=f(r),G=f(g),B=f(b);
+  let X=(R*0.4124+G*0.3576+B*0.1805)/0.95047,Y=R*0.2126+G*0.7152+B*0.0722,Z=(R*0.0193+G*0.1192+B*0.9505)/1.08883;
+  const q=t=>t>0.008856?Math.cbrt(t):7.787*t+16/116;X=q(X);Y=q(Y);Z=q(Z);
+  return[116*Y-16,500*(X-Y),200*(Y-Z)];
+}
+function dE(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])}
+function glassLab(g){return rgb2lab(hexToRgb(g.hex))}
+function platePrice(g){ // prix d'une plaque entière
+  if(!g) return 0;
+  return g.mode==='m2'?(g.prix||0)*(g.fw*g.fh)/10000:(g.prix||0);
+}
+const fmtE=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const fmt1=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fmt2=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtM2=mm2=>(mm2/1e6).toLocaleString('fr-FR',{minimumFractionDigits:3,maximumFractionDigits:3});
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* =====================================================================
+   État
+   ===================================================================== */
+let srcImg=null, corners=null;
+let R=null;            // image redressée {w,h,k,Wmm,Hmm,rgba,lead,labels}
+let pieces=new Map();  // id -> pièce
+let groups=[];         // teintes {id,rgb,lab,glassId}
+let undoStack=[];
+let view='pieces', mode='none', pick=null, chooserPiece=null;
+let results=null;
+const tick=()=>new Promise(r=>setTimeout(r,20));
+function busy(on,txt){$('busy').textContent=txt||'Analyse en cours…';$('busy').classList.toggle('hidden',!on)}
+
+/* =====================================================================
+   Chargement de l'image
+   ===================================================================== */
+$('dropZone').onclick=()=>$('fileInput').click();
+$('dropZone').addEventListener('dragover',e=>{e.preventDefault()});
+$('dropZone').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)handleFile(f)});
+$('fileInput').onchange=e=>{if(e.target.files[0])handleFile(e.target.files[0])};
+function handleFile(file){
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)) loadPDF(file);
+  else{const r=new FileReader();r.onload=ev=>setImage(ev.target.result);r.readAsDataURL(file)}
+}
+async function loadPDF(file){
+  busy(true,'Lecture du PDF…');
+  try{
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+    const page=await pdf.getPage(1);const vp=page.getViewport({scale:2.5});
+    const cv=$('pdfCanvas');cv.width=vp.width;cv.height=vp.height;
+    await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    setImage(cv.toDataURL('image/png'));
+  }catch(e){alert('Impossible de lire ce PDF.')}
+  finally{busy(false)}
+}
+function setImage(url){
+  const im=new Image();
+  im.onload=()=>{
+    srcImg=im;
+    corners=[[0,0],[im.width,0],[im.width,im.height],[0,im.height]];
+    $('dropZone').classList.add('hidden');$('cropBox').classList.remove('hidden');
+    drawCrop();checkReady();
+  };
+  im.src=url;
+}
+$('btnClear').onclick=()=>{
+  srcImg=null;R=null;pieces=new Map();groups=[];
+  $('dropZone').classList.remove('hidden');$('cropBox').classList.add('hidden');
+  $('afterAnalysis').classList.add('hidden');$('fileInput').value='';checkReady();
+};
+$('btnFull').onclick=()=>{if(!srcImg)return;corners=[[0,0],[srcImg.width,0],[srcImg.width,srcImg.height],[0,srcImg.height]];drawCrop()};
+function checkReady(){
+  const w=parseFloat($('width').value),h=parseFloat($('height').value);
+  $('analyzeBtn').disabled=!(srcImg&&w>0&&h>0);
+}
+['width','height'].forEach(id=>$(id).addEventListener('input',checkReady));
+
+/* ---------- Cadrage 4 coins ---------- */
+const cropCv=$('cropCv');let dragIdx=-1;
+function cropScale(){return cropCv.width/srcImg.width}
+function drawCrop(){
+  if(!srcImg)return;
+  const maxW=1100;const s=Math.min(1,maxW/srcImg.width);
+  cropCv.width=Math.round(srcImg.width*s);cropCv.height=Math.round(srcImg.height*s);
+  const ctx=cropCv.getContext('2d');ctx.drawImage(srcImg,0,0,cropCv.width,cropCv.height);
+  const disp=cropCv.width/(cropCv.getBoundingClientRect().width||cropCv.width);
+  const P=corners.map(([x,y])=>[x*s,y*s]);
+  ctx.fillStyle='rgba(0,0,0,0.45)';ctx.beginPath();ctx.rect(0,0,cropCv.width,cropCv.height);
+  ctx.moveTo(P[0][0],P[0][1]);for(let i=3;i>=0;i--)ctx.lineTo(P[i][0],P[i][1]);ctx.closePath();ctx.fill('evenodd');
+  ctx.strokeStyle='#e8cc80';ctx.lineWidth=2*disp;ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.stroke();
+  P.forEach((p,i)=>{ctx.beginPath();ctx.arc(p[0],p[1],11*disp,0,Math.PI*2);ctx.fillStyle=i===dragIdx?'#e8cc80':'rgba(232,204,128,0.35)';ctx.fill();ctx.stroke();});
+}
+function cropPos(e){const r=cropCv.getBoundingClientRect();return[(e.clientX-r.left)*cropCv.width/r.width,(e.clientY-r.top)*cropCv.height/r.height]}
+cropCv.addEventListener('pointerdown',e=>{
+  const [x,y]=cropPos(e);const s=cropScale();const disp=cropCv.width/cropCv.getBoundingClientRect().width;
+  let best=-1,bd=40*disp;
+  corners.forEach(([cx,cy],i)=>{const d=Math.hypot(cx*s-x,cy*s-y);if(d<bd){bd=d;best=i}});
+  if(best<0){ // aucun coin proche : on déplace le plus proche quand même
+    let m=Infinity;corners.forEach(([cx,cy],i)=>{const d=Math.hypot(cx*s-x,cy*s-y);if(d<m){m=d;best=i}});
+  }
+  dragIdx=best;cropCv.setPointerCapture(e.pointerId);moveCorner(e);
+});
+cropCv.addEventListener('pointermove',e=>{if(dragIdx>=0)moveCorner(e)});
+cropCv.addEventListener('pointerup',()=>{dragIdx=-1;drawCrop()});
+function moveCorner(e){const [x,y]=cropPos(e);const s=cropScale();
+  corners[dragIdx]=[Math.max(0,Math.min(srcImg.width,x/s)),Math.max(0,Math.min(srcImg.height,y/s))];drawCrop()}
+window.addEventListener('resize',()=>{if(srcImg)drawCrop();if(R)drawView()});
+
+/* =====================================================================
+   Redressement (homographie)
+   ===================================================================== */
+function solveLinear(A,b){
+  const n=b.length,M=A.map((r,i)=>[...r,b[i]]);
+  for(let c=0;c<n;c++){
+    let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    [M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}
+  }
+  return M.map((r,i)=>r[n]/r[i]);
+}
+function homography(from,to){
+  const A=[],b=[];
+  for(let i=0;i<4;i++){const[x,y]=from[i],[u,v]=to[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  return[...solveLinear(A,b),1];
+}
+function rectify(Wmm,Hmm){
+  const s=Math.min(1,2600/Math.max(srcImg.width,srcImg.height));
+  const sc=document.createElement('canvas');sc.width=Math.round(srcImg.width*s);sc.height=Math.round(srcImg.height*s);
+  const sctx=sc.getContext('2d',{willReadFrequently:true});sctx.drawImage(srcImg,0,0,sc.width,sc.height);
+  const sd=sctx.getImageData(0,0,sc.width,sc.height).data,sw=sc.width,sh=sc.height;
+  const k=Math.min(3,1400/Math.max(Wmm,Hmm)); // pixels par mm
+  const w=Math.max(20,Math.round(Wmm*k)),h=Math.max(20,Math.round(Hmm*k));
+  const Hm=homography([[0,0],[w,0],[w,h],[0,h]],corners.map(([x,y])=>[x*s,y*s]));
+  const out=new Uint8ClampedArray(w*h*4);
+  for(let v=0;v<h;v++){
+    for(let u=0;u<w;u++){
+      const px=u+0.5,py=v+0.5,den=Hm[6]*px+Hm[7]*py+1;
+      let X=(Hm[0]*px+Hm[1]*py+Hm[2])/den-0.5,Y=(Hm[3]*px+Hm[4]*py+Hm[5])/den-0.5;
+      X=Math.max(0,Math.min(sw-1.001,X));Y=Math.max(0,Math.min(sh-1.001,Y));
+      const x0=X|0,y0=Y|0,fx=X-x0,fy=Y-y0,i00=(y0*sw+x0)*4,i10=i00+4,i01=i00+sw*4,i11=i01+4,o=(v*w+u)*4;
+      for(let c=0;c<3;c++) out[o+c]=(sd[i00+c]*(1-fx)+sd[i10+c]*fx)*(1-fy)+(sd[i01+c]*(1-fx)+sd[i11+c]*fx)*fy;
+      out[o+3]=255;
+    }
+  }
+  return{w,h,k,Wmm,Hmm,rgba:out};
+}
+
+/* =====================================================================
+   Détection du plomb
+   ===================================================================== */
+function detectLead(){
+  const{w,h,rgba,k}=R,n=w*h,L=new Float32Array(n),S=new Float32Array(n);
+  for(let i=0;i<n;i++){const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2];const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    L[i]=0.299*r+0.587*g+0.114*b;S[i]=(mx-mn)/Math.max(mx,100)} // saturation amortie dans les sombres
+  // image intégrale pour la luminance moyenne locale
+  const W1=w+1,I=new Float64Array(W1*(h+1));
+  for(let y=0;y<h;y++){let row=0;for(let x=0;x<w;x++){row+=L[y*w+x];I[(y+1)*W1+x+1]=I[y*W1+x+1]+row}}
+  const rad=Math.max(4,Math.round(12*k));
+  const s=settings.sens/100;
+  const tVery=12+28*s, tDark=30+55*s, ratio=0.38+0.4*s, satMax=0.28+0.4*s;
+  let lead=new Uint8Array(n);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-rad),y1=Math.min(h,y+rad+1);
+    for(let x=0;x<w;x++){const i=y*w+x,l=L[i],sa=S[i];
+      if(l<tVery){lead[i]=1;continue}
+      if(l<tDark&&sa<satMax){lead[i]=1;continue}
+      if(l>=140)continue;
+      const x0=Math.max(0,x-rad),x1=Math.min(w,x+rad+1);
+      const mean=(I[y1*W1+x1]-I[y0*W1+x1]-I[y1*W1+x0]+I[y0*W1+x0])/((x1-x0)*(y1-y0));
+      // nettement plus sombre que son voisinage : plomb (même teinté par la lumière)
+      if(l<mean*ratio&&(sa<satMax||l<mean*ratio*0.7))lead[i]=1;
+    }}
+  // fermeture morphologique (relie les petites coupures des traits)
+  const rc=Math.max(1,Math.round(1.2*k));
+  lead=morph(morph(lead,w,h,rc,true),w,h,rc,false);
+  // bande du plomb U sur le pourtour
+  const band=Math.max(1,Math.round(settings.leadU*0.5*k));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(x<band||y<band||x>=w-band||y>=h-band)lead[y*w+x]=1;
+  R.lead=lead;
+}
+function morph(src,w,h,r,dilate){ // dilatation/érosion carrée séparable
+  const tmp=new Uint8Array(w*h),out=new Uint8Array(w*h);
+  for(let y=0;y<h;y++){for(let x=0;x<w;x++){let v=dilate?0:1;
+    for(let d=-r;d<=r;d++){const xx=x+d;if(xx<0||xx>=w)continue;const s=src[y*w+xx];if(dilate){if(s){v=1;break}}else if(!s){v=0;break}}
+    tmp[y*w+x]=v}}
+  for(let y=0;y<h;y++){for(let x=0;x<w;x++){let v=dilate?0:1;
+    for(let d=-r;d<=r;d++){const yy=y+d;if(yy<0||yy>=h)continue;const s=tmp[yy*w+x];if(dilate){if(s){v=1;break}}else if(!s){v=0;break}}
+    out[y*w+x]=v}}
+  return out;
+}
+
+/* =====================================================================
+   Segmentation en pièces
+   ===================================================================== */
+function segment(){
+  const{w,h,k,lead}=R,n=w*h,labels=new Uint16Array(n),seen=new Uint8Array(n),stack=new Int32Array(n);
+  const minPx=settings.minPiece*100*k*k;let next=1,tooMany=false;
+  for(let i0=0;i0<n;i0++){
+    if(lead[i0]||seen[i0])continue;
+    let sp=0,cnt=0;stack[sp++]=i0;seen[i0]=1;const region=[];
+    while(sp){const i=stack[--sp];region.push(i);cnt++;const x=i%w;
+      if(x>0&&!lead[i-1]&&!seen[i-1]){seen[i-1]=1;stack[sp++]=i-1}
+      if(x<w-1&&!lead[i+1]&&!seen[i+1]){seen[i+1]=1;stack[sp++]=i+1}
+      if(i>=w&&!lead[i-w]&&!seen[i-w]){seen[i-w]=1;stack[sp++]=i-w}
+      if(i<n-w&&!lead[i+w]&&!seen[i+w]){seen[i+w]=1;stack[sp++]=i+w}}
+    if(cnt>=minPx){if(next>=65000){tooMany=true;continue}for(const i of region)labels[i]=next;next++}
+  }
+  R.labels=labels;growLabels();
+  return{count:next-1,tooMany};
+}
+function growLabels(){ // chaque pixel de plomb rejoint la pièce la plus proche -> frontière au milieu du trait
+  const{w,h,labels}=R,n=w*h,q=new Int32Array(n);let qh=0,qt=0;
+  for(let i=0;i<n;i++)if(labels[i])q[qt++]=i;
+  if(!qt)return;
+  while(qh<qt){const i=q[qh++],l=labels[i],x=i%w;
+    if(x>0&&!labels[i-1]){labels[i-1]=l;q[qt++]=i-1}
+    if(x<w-1&&!labels[i+1]){labels[i+1]=l;q[qt++]=i+1}
+    if(i>=w&&!labels[i-w]){labels[i-w]=l;q[qt++]=i-w}
+    if(i<n-w&&!labels[i+w]){labels[i+w]=l;q[qt++]=i+w}}
+}
+
+/* =====================================================================
+   Pièces : couleur, contours, point d'étiquette
+   ===================================================================== */
+function rebuildPieces(){
+  const{w,h,labels,lead,rgba}=R,n=w*h;
+  const hist=new Map(),area=new Map();
+  for(let i=0;i<n;i++){const l=labels[i];area.set(l,(area.get(l)||0)+1);
+    if(lead[i])continue;let H=hist.get(l);if(!H){H=new Uint32Array(768);hist.set(l,H)}
+    H[rgba[i*4]]++;H[256+rgba[i*4+1]]++;H[512+rgba[i*4+2]]++}
+  const old=pieces;pieces=new Map();
+  for(const[id,a]of area){
+    let H=hist.get(id);let rgb=[128,128,128];
+    if(H){const tot=H.reduce((s,v,j)=>j<256?s+v:s,0);rgb=[0,1,2].map(c=>{let acc=0;for(let v=0;v<256;v++){acc+=H[c*256+v];if(acc>=tot/2)return v}return 255})}
+    else{let s=[0,0,0],c=0;for(let i=0;i<n;i++)if(labels[i]===id){s[0]+=rgba[i*4];s[1]+=rgba[i*4+1];s[2]+=rgba[i*4+2];c++}rgb=s.map(v=>v/c)}
+    const p={id,areaPx:a,rgb,lab:rgb2lab(rgb),group:old.has(id)?old.get(id).group:null};
+    pieces.set(id,p);
+  }
+  computeContours();computeLabelPoints();
+}
+function computeContours(){
+  const{w,h,labels,k}=R;const E=new Map();
+  const add=(l,x0,y0,x1,y1)=>{let a=E.get(l);if(!a){a=[];E.set(l,a)}a.push(x0,y0,x1,y1)};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,l=labels[i];
+    if(y===0||labels[i-w]!==l)add(l,x,y,x+1,y);
+    if(x===w-1||labels[i+1]!==l)add(l,x+1,y,x+1,y+1);
+    if(y===h-1||labels[i+w]!==l)add(l,x+1,y+1,x,y+1);
+    if(x===0||labels[i-1]!==l)add(l,x,y+1,x,y)}
+  const W1=w+1;
+  for(const[l,a]of E){
+    const m=a.length/4,used=new Uint8Array(m),byStart=new Map();
+    for(let e=0;e<m;e++){const key=a[e*4+1]*W1+a[e*4];const arr=byStart.get(key);if(arr)arr.push(e);else byStart.set(key,[e])}
+    const loops=[];
+    for(let e0=0;e0<m;e0++){if(used[e0])continue;
+      const pts=[];let e=e0;
+      while(true){used[e]=1;const x0=a[e*4],y0=a[e*4+1],x1=a[e*4+2],y1=a[e*4+3];pts.push([x0,y0]);
+        const cand=(byStart.get(y1*W1+x1)||[]).filter(c=>!used[c]);
+        if(!cand.length)break;
+        if(cand.length===1)e=cand[0];
+        else{ // point de pincement : tourner à droite en priorité
+          const dx=x1-x0,dy=y1-y0;let best=cand[0],bs=-9;
+          for(const c of cand){const ex=a[c*4+2]-a[c*4],ey=a[c*4+3]-a[c*4+1];const cross=dx*ey-dy*ex;const sc=cross>0?2:(cross===0?1:0);if(sc>bs){bs=sc;best=c}}
+          e=best}
+      }
+      if(pts.length>=4)loops.push(simplifyClosed(pts.length>=12?smoothClosed(pts,3):compress(pts),0.7).map(([x,y])=>[x/k,y/k]));
+    }
+    const p=pieces.get(l);if(!p)continue;
+    p.loops=loops.filter(lp=>lp.length>=3);
+    p.areaMm=p.loops.reduce((s,lp)=>s+polyArea(lp),0);
+    p.perimMm=p.loops.reduce((s,lp)=>s+polyPerim(lp),0);
+  }
+}
+function smoothClosed(pts,r){ // moyenne glissante : efface l'escalier des pixels
+  const n=pts.length,out=new Array(n);
+  for(let i=0;i<n;i++){let sx=0,sy=0;for(let j=-r;j<=r;j++){const q=pts[(i+j+n)%n];sx+=q[0];sy+=q[1]}out[i]=[sx/(2*r+1),sy/(2*r+1)]}
+  return out}
+function compress(pts){const out=[];const n=pts.length;
+  for(let i=0;i<n;i++){const a=pts[(i-1+n)%n],b=pts[i],c=pts[(i+1)%n];
+    if((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])!==0)out.push(b)}return out.length>=3?out:pts}
+function dpOpen(pts,tol){
+  if(pts.length<3)return pts.slice();
+  const[a,b]=[pts[0],pts[pts.length-1]];let md=-1,mi=0;const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1e-9;
+  for(let i=1;i<pts.length-1;i++){const d=Math.abs(dy*pts[i][0]-dx*pts[i][1]+b[0]*a[1]-b[1]*a[0])/L;if(d>md){md=d;mi=i}}
+  if(md>tol){const l=dpOpen(pts.slice(0,mi+1),tol),r=dpOpen(pts.slice(mi),tol);return l.slice(0,-1).concat(r)}
+  return[a,b];
+}
+function simplifyClosed(pts,tol){
+  if(pts.length<5)return pts;
+  let far=0,fd=-1;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[0][0],pts[i][1]-pts[0][1]);if(d>fd){fd=d;far=i}}
+  const A=dpOpen(pts.slice(0,far+1),tol),B=dpOpen(pts.slice(far).concat([pts[0]]),tol);
+  return A.slice(0,-1).concat(B.slice(0,-1));
+}
+function polyArea(p){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]}return s/2} // >0 = contour extérieur
+function polyPerim(p){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=Math.hypot(b[0]-a[0],b[1]-a[1])}return s}
+function computeLabelPoints(){ // point le plus éloigné des bords de chaque pièce (transformée de distance)
+  const{w,h,labels,k}=R,n=w*h,D=new Float32Array(n);
+  for(let i=0;i<n;i++){const x=i%w,l=labels[i];
+    D[i]=(x===0||x===w-1||i<w||i>=n-w||labels[i-1]!==l||labels[i+1]!==l||labels[i-w]!==l||labels[i+w]!==l)?0:1e9}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!D[i])continue;let d=D[i];
+    if(x>0)d=Math.min(d,D[i-1]+1);if(y>0){d=Math.min(d,D[i-w]+1);if(x>0)d=Math.min(d,D[i-w-1]+1.414);if(x<w-1)d=Math.min(d,D[i-w+1]+1.414)}D[i]=d}
+  for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;if(!D[i])continue;let d=D[i];
+    if(x<w-1)d=Math.min(d,D[i+1]+1);if(y<h-1){d=Math.min(d,D[i+w]+1);if(x<w-1)d=Math.min(d,D[i+w+1]+1.414);if(x>0)d=Math.min(d,D[i+w-1]+1.414)}D[i]=d}
+  const best=new Map();
+  for(let i=0;i<n;i++){const l=labels[i],b=best.get(l);if(!b||D[i]>b[0])best.set(l,[D[i],i])}
+  for(const[l,[d,i]]of best){const p=pieces.get(l);if(p){p.labelPt=[(i%w+0.5)/k,(Math.floor(i/w)+0.5)/k];p.inR=d/k}}
+}
+
+/* ---------- Numérotation stable (haut -> bas, gauche -> droite) ---------- */
+function numberPieces(){
+  const arr=[...pieces.values()].sort((a,b)=>{const ra=Math.floor(a.labelPt[1]/60),rb=Math.floor(b.labelPt[1]/60);return ra-rb||a.labelPt[0]-b.labelPt[0]});
+  arr.forEach((p,i)=>p.num=i+1);
+}
+
+/* =====================================================================
+   Teintes (regroupement) et attribution des verres
+   ===================================================================== */
+function clusterGroups(){
+  const thr=settings.deltaE;const arr=[...pieces.values()].sort((a,b)=>b.areaPx-a.areaPx);
+  let G=[];
+  for(const p of arr){let best=null,bd=Infinity;for(const g of G){const d=dE(p.lab,g.lab);if(d<bd){bd=d;best=g}}
+    if(best&&bd<thr){const t=best.a+p.areaPx;best.lab=best.lab.map((v,j)=>(v*best.a+p.lab[j]*p.areaPx)/t);best.a=t}
+    else G.push({lab:p.lab.slice(),a:p.areaPx})}
+  G.forEach((g,i)=>g.id=i+1);
+  for(const p of arr){let best=G[0],bd=Infinity;for(const g of G){const d=dE(p.lab,g.lab);if(d<bd){bd=d;best=g}}p.group=best.id}
+  groups=G.map(g=>({id:g.id,glassId:null}));
+  refreshGroupColors();autoAssignGlass();
+}
+function refreshGroupColors(){
+  for(const g of groups){let s=[0,0,0],a=0;for(const p of pieces.values())if(p.group===g.id){s=s.map((v,j)=>v+p.rgb[j]*p.areaPx);a+=p.areaPx}
+    g.area=a;g.rgb=a?s.map(v=>v/a):[128,128,128];g.lab=rgb2lab(g.rgb)}
+  groups=groups.filter(g=>g.area>0);
+}
+function rankGlasses(lab){return catalogue.map(c=>({c,d:dE(lab,glassLab(c))})).sort((a,b)=>a.d-b.d)}
+function autoAssignGlass(){for(const g of groups){if(g.glassId&&catalogue.some(c=>c.id===g.glassId))continue;const r=rankGlasses(g.lab);g.glassId=r.length&&r[0].d<35?r[0].c.id:null}}
+function groupById(id){return groups.find(g=>g.id===id)}
+function glassById(id){return catalogue.find(c=>c.id===id)}
+
+/* =====================================================================
+   Géométrie de coupe
+   ===================================================================== */
+function insetLoop(p,d){ // décale vers l'intérieur de la pièce (intérieur à droite du sens de parcours)
+  const n=p.length,out=[];if(d<=0)return p.map(q=>q.slice());
+  for(let i=0;i<n;i++){
+    const a=p[(i-1+n)%n],b=p[i],c=p[(i+1)%n];
+    let d1=[b[0]-a[0],b[1]-a[1]],d2=[c[0]-b[0],c[1]-b[1]];const l1=Math.hypot(...d1)||1,l2=Math.hypot(...d2)||1;
+    const n1=[-d1[1]/l1,d1[0]/l1],n2=[-d2[1]/l2,d2[0]/l2];
+    const den=1+n1[0]*n2[0]+n1[1]*n2[1];let m=den>0.15?d/den:d/0.15;
+    let vx=(n1[0]+n2[0])*m,vy=(n1[1]+n2[1])*m;const L=Math.hypot(vx,vy);if(L>3*d){vx*=3*d/L;vy*=3*d/L}
+    out.push([b[0]+vx,b[1]+vy]);
+  }
+  return out;
+}
+function convexHull(P){const p=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(p.length<3)return p;
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+  for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+  for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  return lo.slice(0,-1).concat(up.slice(0,-1))}
+function aabb(P){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const[x,y]of P){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return{x0,y0,x1,y1,w:x1-x0,h:y1-y0}}
+function minAreaRect(P){const H=convexHull(P);let best=null;
+  for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length];const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);const c=Math.cos(-ang),s=Math.sin(-ang);
+    const bb=aabb(H.map(([x,y])=>[x*c-y*s,x*s+y*c]));if(!best||bb.w*bb.h<best.w*best.h)best={w:bb.w,h:bb.h,ang}}
+  return best||{w:0,h:0,ang:0}}
+function outerLoop(p){let best=null;for(const lp of p.loops||[]){const a=polyArea(lp);if(a>0&&(!best||a>polyArea(best)))best=lp}return best||(p.loops&&p.loops[0])||[]}
+function computeGlassGeometry(){
+  const d=settings.coeur/2;
+  for(const p of pieces.values()){
+    p.inset=(p.loops||[]).map(lp=>insetLoop(lp,d));
+    p.glassArea=Math.max(0,p.inset.reduce((s,lp)=>s+polyArea(lp),0));
+  }
+}
+
+/* ---------- Placement sur plaques (MaxRects, premier qui convient) ---------- */
+function packRects(items,PW,PH){
+  const plates=[],over=[];
+  items.sort((a,b)=>Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h);
+  for(const it of items){
+    const fits=(it.w<=PW&&it.h<=PH)||(it.rot&&it.h<=PW&&it.w<=PH);
+    if(!fits){over.push(it);continue}
+    let placed=false;
+    for(const pl of plates){const pos=findPos(pl,it);if(pos){placeRect(pl,pos,it);placed=true;break}}
+    if(!placed){const pl={free:[{x:0,y:0,w:PW,h:PH}],placed:[]};plates.push(pl);placeRect(pl,findPos(pl,it),it)}
+  }
+  return{plates,over};
+}
+function findPos(pl,it){let best=null;
+  const tryFit=(w,h,r)=>{for(const f of pl.free){if(w<=f.w+1e-6&&h<=f.h+1e-6){const ss=Math.min(f.w-w,f.h-h),ls=Math.max(f.w-w,f.h-h);
+    if(!best||ss<best.ss||(ss===best.ss&&ls<best.ls))best={x:f.x,y:f.y,w,h,r,ss,ls}}}};
+  tryFit(it.w,it.h,false);if(it.rot)tryFit(it.h,it.w,true);return best}
+function placeRect(pl,pos,it){
+  pl.placed.push({x:pos.x,y:pos.y,w:pos.w,h:pos.h,rot:pos.r,id:it.id,num:it.num});
+  const nf=[];
+  for(const f of pl.free){
+    if(pos.x>=f.x+f.w||pos.x+pos.w<=f.x||pos.y>=f.y+f.h||pos.y+pos.h<=f.y){nf.push(f);continue}
+    if(pos.x>f.x)nf.push({x:f.x,y:f.y,w:pos.x-f.x,h:f.h});
+    if(pos.x+pos.w<f.x+f.w)nf.push({x:pos.x+pos.w,y:f.y,w:f.x+f.w-pos.x-pos.w,h:f.h});
+    if(pos.y>f.y)nf.push({x:f.x,y:f.y,w:f.w,h:pos.y-f.y});
+    if(pos.y+pos.h<f.y+f.h)nf.push({x:f.x,y:pos.y+pos.h,w:f.w,h:f.y+f.h-pos.y-pos.h});
+  }
+  pl.free=nf.filter((a,i)=>!nf.some((b,j)=>j!==i&&a.x>=b.x&&a.y>=b.y&&a.x+a.w<=b.x+b.w&&a.y+a.h<=b.y+b.h&&(j<i||a.x!==b.x||a.y!==b.y||a.w!==b.w||a.h!==b.h)));
+}
+
+/* =====================================================================
+   Calcul des résultats
+   ===================================================================== */
+function computeResults(){
+  const{Wmm,Hmm}=R;const marge=settings.marge;
+  const buckets=new Map();
+  for(const p of pieces.values()){
+    const g=groupById(p.group);const glass=g?glassById(g.glassId):null;
+    const key=glass?glass.id:'t'+(g?g.id:0);
+    if(!buckets.has(key))buckets.set(key,{glass,group:g,pieces:[]});buckets.get(key).pieces.push(p);
+  }
+  const glassRows=[];
+  for(const b of buckets.values()){
+    const glass=b.glass;const PW=(glass?glass.fw:30)*10,PH=(glass?glass.fh:20)*10;const sens=glass?!!glass.sens:false;
+    const items=b.pieces.map(p=>{const ol=insetLoopOuter(p);let r;
+      if(sens){const bb=aabb(ol);r={w:bb.w,h:bb.h}}else r=minAreaRect(ol);
+      return{id:p.id,num:p.num,w:r.w+marge,h:r.h+marge,rot:!sens,rw:r.w,rh:r.h}});
+    const pk=packRects(items,PW-marge,PH-marge);
+    const useful=b.pieces.reduce((s,p)=>s+p.glassArea,0);
+    const nPl=pk.plates.length;const bought=nPl*PW*PH;
+    const unit=platePrice(glass);
+    glassRows.push({glass,group:b.group,pieces:b.pieces,PW,PH,sens,pack:pk,nPl,useful,bought,unit,cost:nPl*unit,
+      rgb:glass?hexToRgb(glass.hex):b.group.rgb});
+  }
+  glassRows.sort((a,b)=>b.useful-a.useful);
+  // Plomb
+  const sumPer=[...pieces.values()].reduce((s,p)=>s+(p.perimMm||0),0);
+  const perim=2*(Wmm+Hmm);
+  const lenH=Math.max(0,(sumPer-perim)/2); // mm
+  const barH=settings.barH*1000;const barsH=lenH>0?Math.ceil(lenH*(1+settings.perteH/100)/barH):0;
+  const barU=settings.barU*1000;const sides=[Wmm,Wmm,Hmm,Hmm];let barsU=0;const rem=[];
+  for(let s of sides){while(s>barU){barsU++;s-=barU}rem.push(s)}
+  rem.sort((a,b)=>b-a);const bins=[];for(const s of rem){const bn=bins.find(x=>x+s<=barU+1e-6);if(bn!==undefined)bins[bins.indexOf(bn)]+=s;else bins.push(s)}
+  barsU+=bins.length;
+  const lead={lenH,barsH,costH:barsH*settings.prixBarH,lenU:perim,barsU,costU:barsU*settings.prixBarU};
+  const glassCost=glassRows.reduce((s,r)=>s+r.cost,0);
+  results={glassRows,lead,glassCost,total:glassCost+lead.costH+lead.costU,
+    nPlates:glassRows.reduce((s,r)=>s+r.nPl,0),useful:glassRows.reduce((s,r)=>s+r.useful,0),bought:glassRows.reduce((s,r)=>s+r.bought,0)};
+  return results;
+}
+function insetLoopOuter(p){const ol=outerLoop(p);const i=(p.loops||[]).indexOf(ol);return i>=0&&p.inset?p.inset[i]:ol}
+
+/* =====================================================================
+   Pipeline
+   ===================================================================== */
+$('analyzeBtn').onclick=runAnalysis;
+async function runAnalysis(){
+  const W=parseFloat($('width').value)*10,H=parseFloat($('height').value)*10;
+  if(!(W>0&&H>0)||!srcImg)return;
+  busy(true,'Redressement de l\'image…');await tick();
+  try{
+    R=rectify(W,H);
+    busy(true,'Détection des plombs…');await tick();detectLead();
+    busy(true,'Découpage en pièces…');await tick();
+    const seg=segment();
+    pieces=new Map();rebuildPieces();numberPieces();clusterGroups();
+    undoStack=[];
+    let msg='';
+    const ratio=R.w/R.h,ratioImg=quadRatio();
+    if(Math.abs(Math.log(ratio/ratioImg))>0.12)msg+=`<div class="warn">Les proportions du cadrage (${fmt2(ratioImg)}) sont assez loin de celles saisies (${fmt2(ratio)}). Vérifiez les dimensions ou les coins.</div>`;
+    if(seg.tooMany)msg+=`<div class="warn err">Trop de pièces détectées : baissez la sensibilité ou augmentez la pièce mini.</div>`;
+    if(pieces.size<2)msg+=`<div class="warn err">Aucune pièce détectée : augmentez la sensibilité ou vérifiez le cadrage.</div>`;
+    msg+=`<div class="hint">${pieces.size} pièces détectées, ${groups.length} teintes.</div>`;
+    $('analyzeMsg').innerHTML=msg;
+    $('afterAnalysis').classList.remove('hidden');
+    refreshAll();
+  }catch(e){console.error(e);$('analyzeMsg').innerHTML='<div class="warn err">Erreur pendant l\'analyse : '+esc(e.message)+'</div>'}
+  finally{busy(false)}
+}
+function quadRatio(){const[a,b,c,d]=corners;const wTop=Math.hypot(b[0]-a[0],b[1]-a[1]),wBot=Math.hypot(c[0]-d[0],c[1]-d[1]),hL=Math.hypot(d[0]-a[0],d[1]-a[1]),hR=Math.hypot(c[0]-b[0],c[1]-b[1]);return(wTop+wBot)/(hL+hR)}
+function refreshAll(){
+  if(!R)return;
+  refreshGroupColors();computeGlassGeometry();computeResults();
+  drawView();renderTints();renderResults();
+}
+
+/* =====================================================================
+   Vue et correction
+   ===================================================================== */
+const viewCv=$('viewCv');
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x===b));drawView()});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  mode=mode===b.dataset.mode?'none':b.dataset.mode;pick=null;chooserPiece=null;$('chooser').classList.add('hidden');
+  document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x.dataset.mode===mode));
+  $('modeHint').textContent={none:'Vérifiez que chaque pièce porte un numéro. Choisissez un outil pour corriger.',
+    merge:'Fusionner : touchez deux pièces voisines qui ne forment en réalité qu\'un seul verre.',
+    split:'Couper : touchez deux points de part et d\'autre de la pièce, sur ses bords, pour tracer un nouveau plomb.',
+    tint:'Changer de teinte : touchez une pièce puis choisissez sa teinte.'}[mode];
+  drawView();
+});
+function tracePath(ctx,loops,k){ctx.beginPath();for(const lp of loops){lp.forEach(([x,y],i)=>i?ctx.lineTo(x*k,y*k):ctx.moveTo(x*k,y*k));ctx.closePath()}}
+function renderToCanvas(cv,opts){
+  const{w,h,k}=R;cv.width=w;cv.height=h;const ctx=cv.getContext('2d');
+  const disp=opts.disp||1;
+  if(opts.view==='plombs'){const im=ctx.createImageData(w,h);for(let i=0;i<w*h;i++){const L=R.lead[i];im.data[i*4]=L?230:R.rgba[i*4]*0.35;im.data[i*4+1]=L?60:R.rgba[i*4+1]*0.35;im.data[i*4+2]=L?60:R.rgba[i*4+2]*0.35;im.data[i*4+3]=255}ctx.putImageData(im,0,0)}
+  else ctx.putImageData(new ImageData(R.rgba,w,h),0,0);
+  if(opts.view==='teintes'){ctx.fillStyle='#111';ctx.fillRect(0,0,w,h);
+    for(const p of pieces.values()){const g=groupById(p.group);ctx.fillStyle=rgbHex(g?g.rgb:p.rgb);tracePath(ctx,p.loops,k);ctx.fill('evenodd')}}
+  ctx.lineJoin='round';
+  if(opts.view!=='plombs'){
+    ctx.strokeStyle=opts.view==='teintes'?'#111':'rgba(232,204,128,0.95)';ctx.lineWidth=Math.max(1,(opts.view==='teintes'?settings.leadH*k:1.6*disp));
+    for(const p of pieces.values()){tracePath(ctx,p.loops,k);ctx.stroke()}
+  }
+  if(opts.highlight){const p=pieces.get(opts.highlight);if(p){ctx.fillStyle='rgba(106,174,232,0.45)';tracePath(ctx,p.loops,k);ctx.fill('evenodd')}}
+  if(opts.numbers!==false){
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    for(const p of pieces.values()){if(!p.labelPt)continue;
+      const fs=Math.max(7*disp,Math.min(13*disp,p.inR*k*1.1));ctx.font=`600 ${fs}px Inter,sans-serif`;
+      const[x,y]=[p.labelPt[0]*k,p.labelPt[1]*k];ctx.lineWidth=fs/4;ctx.strokeStyle='rgba(0,0,0,0.75)';ctx.strokeText(p.num,x,y);ctx.fillStyle='#fff';ctx.fillText(p.num,x,y)}
+  }
+  if(opts.pickPt){ctx.fillStyle='#6aaee8';ctx.beginPath();ctx.arc(opts.pickPt[0],opts.pickPt[1],6*disp,0,7);ctx.fill()}
+}
+function drawView(){
+  if(!R)return;
+  const cw=viewCv.getBoundingClientRect().width||R.w;const disp=R.w/cw;
+  renderToCanvas(viewCv,{view,disp,highlight:pick&&pick.id?pick.id:(chooserPiece||null),pickPt:pick&&pick.pt?pick.pt:null});
+}
+function viewPos(e){const r=viewCv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)*R.w/r.width),Math.floor((e.clientY-r.top)*R.h/r.height)]}
+viewCv.addEventListener('click',e=>{
+  if(!R)return;const[x,y]=viewPos(e);if(x<0||y<0||x>=R.w||y>=R.h)return;
+  const id=R.labels[y*R.w+x];
+  if(mode==='merge'){
+    if(!pick){pick={id};drawView();return}
+    if(pick.id===id){pick=null;drawView();return}
+    pushUndo();const a=pick.id;const L=R.labels;for(let i=0;i<L.length;i++)if(L[i]===id)L[i]=a;
+    pick=null;afterEdit();
+  }else if(mode==='split'){
+    if(!pick){pick={pt:[x,y],id};drawView();return}
+    pushUndo();const ok=splitPiece(pick.pt,[x,y]);pick=null;
+    if(!ok){undoStack.pop();$('modeHint').textContent='La coupe n\'a pas séparé la pièce : touchez deux points sur ses bords opposés.'}
+    afterEdit();
+  }else if(mode==='tint'){chooserPiece=id;showChooser(id);drawView()}
+});
+function splitPiece(p1,p2){
+  const{w,h,labels}=R;
+  // id de la pièce : celui du milieu du segment
+  const mx=Math.round((p1[0]+p2[0])/2),my=Math.round((p1[1]+p2[1])/2);const id=labels[my*w+mx];
+  const ext=10*R.k;const dx=p2[0]-p1[0],dy=p2[1]-p1[1],L=Math.hypot(dx,dy)||1;
+  const a=[p1[0]-dx/L*ext,p1[1]-dy/L*ext],b=[p2[0]+dx/L*ext,p2[1]+dy/L*ext];
+  const steps=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])*2);
+  const cut=[];
+  for(let s=0;s<=steps;s++){const x=Math.round(a[0]+(b[0]-a[0])*s/steps),y=Math.round(a[1]+(b[1]-a[1])*s/steps);
+    for(const[ox,oy]of[[0,0],[1,0],[0,1]]){const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=w||yy>=h)continue;const i=yy*w+xx;if(labels[i]===id){labels[i]=0;cut.push(i)}}}
+  // composantes de la pièce restante
+  const n=w*h,seen=new Uint8Array(n),comps=[];
+  for(let i0=0;i0<n;i0++){if(labels[i0]!==id||seen[i0])continue;const st=[i0];seen[i0]=1;const reg=[];
+    while(st.length){const i=st.pop();reg.push(i);const x=i%w;for(const j of[x>0?i-1:-1,x<w-1?i+1:-1,i-w,i+w]){if(j<0||j>=n||seen[j]||labels[j]!==id)continue;seen[j]=1;st.push(j)}}
+    comps.push(reg)}
+  if(comps.length<2){for(const i of cut)labels[i]=id;return false}
+  comps.sort((a,b)=>b.length-a.length);
+  let maxId=0;for(const k2 of pieces.keys())maxId=Math.max(maxId,k2);
+  const grp=pieces.get(id)?pieces.get(id).group:null;
+  for(let c=1;c<comps.length;c++){const nid=++maxId;for(const i of comps[c])labels[i]=nid;pieces.set(nid,{id:nid,group:grp})}
+  growLabels();return true;
+}
+function pushUndo(){undoStack.push({labels:R.labels.slice(),groups:JSON.parse(JSON.stringify(groups)),pg:[...pieces.values()].map(p=>[p.id,p.group])});if(undoStack.length>8)undoStack.shift()}
+$('btnUndo').onclick=()=>{const u=undoStack.pop();if(!u||!R)return;R.labels=u.labels;groups=u.groups;
+  const pg=new Map(u.pg);pieces=new Map([...pg].map(([id,g])=>[id,{id,group:g}]));rebuildPieces();numberPieces();refreshAll()};
+function afterEdit(){rebuildPieces();for(const p of pieces.values())if(p.group==null||!groupById(p.group))assignNearestGroup(p);numberPieces();refreshAll()}
+function assignNearestGroup(p){let best=null,bd=Infinity;for(const g of groups){const d=dE(p.lab,g.lab);if(d<bd){bd=d;best=g}}p.group=best?best.id:newGroup(p.rgb).id}
+function newGroup(rgb){const id=groups.reduce((m,g)=>Math.max(m,g.id),0)+1;const g={id,glassId:null,rgb,lab:rgb2lab(rgb),area:0};groups.push(g);const r=rankGlasses(g.lab);g.glassId=r.length&&r[0].d<35?r[0].c.id:null;return g}
+function showChooser(id){
+  const p=pieces.get(id);if(!p)return;const box=$('chooser');box.classList.remove('hidden');
+  box.innerHTML=`<div style="width:100%;font-size:12px;color:var(--text-mid)">Pièce n° ${p.num} — choisir la teinte :</div>`+
+    groups.map(g=>{const gl=glassById(g.glassId);return`<button data-g="${g.id}"><span class="sw" style="background:${rgbHex(g.rgb)}"></span>T${g.id}${gl?' · '+esc(gl.ref):''}</button>`}).join('')+
+    `<button data-g="new"><span class="sw" style="background:${rgbHex(p.rgb)}"></span>Nouvelle teinte</button>`;
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{pushUndo();
+    if(b.dataset.g==='new'){const g=newGroup(p.rgb);p.group=g.id}else p.group=+b.dataset.g;
+    chooserPiece=null;box.classList.add('hidden');refreshAll()});
+}
+
+/* =====================================================================
+   Rendu : teintes -> verres
+   ===================================================================== */
+function renderTints(){
+  const total=groups.reduce((s,g)=>s+g.area,0)||1;
+  $('tints').innerHTML=groups.slice().sort((a,b)=>b.area-a.area).map(g=>{
+    const n=[...pieces.values()].filter(p=>p.group===g.id).length;
+    const ranked=rankGlasses(g.lab);
+    const opts=`<option value="">— non attribué —</option>`+ranked.map(({c,d})=>`<option value="${c.id}" ${c.id===g.glassId?'selected':''}>${esc(c.ref)} · ${esc(c.nom)} — ${esc(c.fournisseur)} (écart ${Math.round(d)})</option>`).join('');
+    // alternatives : plus proche et moins chère parmi les verres proches
+    const cur=glassById(g.glassId);let alt='';
+    const near=ranked.filter(x=>x.d<Math.max(25,(ranked[0]?ranked[0].d:0)+10));
+    if(near.length){
+      const closest=near[0].c;const cheapest=near.slice().sort((a,b)=>pricePerM2(a.c)-pricePerM2(b.c))[0].c;const bits=[];
+      if(cur&&closest.id!==cur.id)bits.push(`plus proche : <a data-set="${closest.id}" data-g="${g.id}">${esc(closest.ref)} (${esc(closest.fournisseur)})</a>`);
+      if(cheapest.id!==(cur&&cur.id)&&pricePerM2(cheapest)<(cur?pricePerM2(cur):Infinity))bits.push(`moins cher : <a data-set="${cheapest.id}" data-g="${g.id}">${esc(cheapest.ref)} (${esc(cheapest.fournisseur)}, ${fmt2(pricePerM2(cheapest))} €/m²)</a>`);
+      if(bits.length)alt=`<div class="alt">Alternatives : ${bits.join(' · ')}</div>`;
+    }
+    return`<div class="tint-row"><span class="sw" style="background:${rgbHex(g.rgb)}"></span>
+      <div class="info"><b>Teinte T${g.id}</b> · ${n} pièce${n>1?'s':''} · ${Math.round(g.area/total*100)} %</div>
+      <select data-gsel="${g.id}">${opts}</select>
+      <button class="btn" data-gnew="${g.id}" title="Créer ce verre dans le catalogue"><i class="ti ti-plus"></i></button>${alt}</div>`}).join('');
+  $('tints').querySelectorAll('[data-gsel]').forEach(s=>s.onchange=()=>{groupById(+s.dataset.gsel).glassId=s.value||null;refreshAll()});
+  $('tints').querySelectorAll('[data-set]').forEach(a=>a.onclick=()=>{groupById(+a.dataset.g).glassId=a.dataset.set;refreshAll()});
+  $('tints').querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{const g=groupById(+b.dataset.gnew);
+    const c={id:uid(),ref:'NV-'+g.id,nom:'Teinte T'+g.id,fournisseur:'à compléter',hex:rgbHex(g.rgb),fw:30,fh:20,mode:'plaque',prix:0,sens:false};
+    catalogue.push(c);saveCatalogue();g.glassId=c.id;renderCatalogue();$('catPanel').open=true;refreshAll()});
+}
+function pricePerM2(c){return c.mode==='m2'?(c.prix||0):(c.prix||0)/((c.fw*c.fh)/10000)}
+
+/* =====================================================================
+   Rendu : résultats
+   ===================================================================== */
+function plateSvg(row,pl,idx){
+  const W=row.PW,H=row.PH,sc=150/Math.max(W,H);const m=settings.marge;
+  let s=`<svg width="${(W*sc).toFixed(0)}" height="${(H*sc).toFixed(0)}" viewBox="0 0 ${W} ${H}"><rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="rgba(201,168,76,0.5)" stroke-width="${1/sc}"/>`;
+  const col=rgbHex(row.rgb);
+  for(const r of pl.placed){s+=`<rect x="${r.x+m/2}" y="${r.y+m/2}" width="${r.w-m}" height="${r.h-m}" fill="${col}" fill-opacity="0.75" stroke="#000" stroke-width="${0.8/sc}"/>`;
+    s+=`<text x="${r.x+r.w/2}" y="${r.y+r.h/2}" font-size="${Math.min(r.w,r.h,60)*0.45}" text-anchor="middle" dominant-baseline="central" fill="#fff" stroke="#000" stroke-width="${0.5/sc}">${r.num}</text>`}
+  return s+`<text x="4" y="${H-6}" font-size="${14/sc*0.75}" fill="#a89878">P${idx+1}</text></svg>`;
+}
+function renderResults(){
+  const r=results;if(!r)return;
+  $('summary').innerHTML=`
+    <div class="card"><div class="l">Pièces</div><div class="v">${pieces.size}</div><div class="s">${groups.length} teintes</div></div>
+    <div class="card"><div class="l">Plaques</div><div class="v">${r.nPlates}</div><div class="s">${fmtM2(r.bought)} m² achetés</div></div>
+    <div class="card"><div class="l">Verre utile</div><div class="v">${fmtM2(r.useful)}</div><div class="s">m² · chute ${r.bought?Math.round((1-r.useful/r.bought)*100):0} %</div></div>
+    <div class="card"><div class="l">Coût matières</div><div class="v">${r.total>0?Math.round(r.total)+' €':'—'}</div><div class="s">verre + plomb</div></div>`;
+  $('glassResults').innerHTML=r.glassRows.map(row=>{
+    const g=row.glass;const name=g?`${esc(g.ref)} · ${esc(g.nom)}`:`Verre non attribué (teinte T${row.group.id})`;
+    const nums=row.pieces.map(p=>p.num).sort((a,b)=>a-b).join(', ');
+    const over=row.pack.over.length?`<div class="warn err">Pièce(s) n° ${row.pack.over.map(o=>o.num).join(', ')} plus grande(s) que la plaque ${row.PW/10}×${row.PH/10} cm : prévoir un format plus grand (non comptées).</div>`:'';
+    return`<div class="glass-block">
+      <div class="glass-head"><span class="sw" style="background:${rgbHex(row.rgb)}"></span>
+        <div style="flex:1"><div>${name}</div><div class="meta">${g?esc(g.fournisseur)+' · ':''}plaque ${row.PW/10}×${row.PH/10} cm${row.sens?' · sens respecté':''} · pièces n° ${nums}</div></div></div>
+      <div class="tbl-wrap"><table class="t" style="margin-top:6px"><tr><th>Pièces</th><th>Plaques</th><th>Utile m²</th><th>Acheté m²</th><th>Chute</th><th>Prix plaque</th><th>Sous-total</th></tr>
+      <tr><td class="n">${row.pieces.length}</td><td class="n"><b>${row.nPl}</b></td><td class="n">${fmtM2(row.useful)}</td><td class="n">${fmtM2(row.bought)}</td>
+      <td class="n">${row.bought?Math.round((1-row.useful/row.bought)*100):0} %</td><td class="n">${row.unit?fmtE(row.unit):'—'}</td><td class="n">${row.cost?fmtE(row.cost):'—'}</td></tr></table></div>
+      <div class="plates">${row.pack.plates.map((pl,i)=>plateSvg(row,pl,i)).join('')}</div>${over}</div>`}).join('');
+  const L=r.lead;
+  $('leadResults').innerHTML=`<div class="tbl-wrap"><table class="t"><tr><th>Plomb</th><th>Longueur</th><th>Barres</th><th>Prix barre</th><th>Sous-total</th></tr>
+    <tr><td>H ${settings.leadH} mm (traits intérieurs)</td><td class="n">${fmt2(L.lenH/1000)} m</td><td class="n"><b>${L.barsH}</b> × ${fmt1(settings.barH)} m</td><td class="n">${settings.prixBarH?fmtE(settings.prixBarH):'—'}</td><td class="n">${L.costH?fmtE(L.costH):'—'}</td></tr>
+    <tr><td>U ${settings.leadU} mm (cadre)</td><td class="n">${fmt2(L.lenU/1000)} m</td><td class="n"><b>${L.barsU}</b> × ${fmt1(settings.barU)} m</td><td class="n">${settings.prixBarU?fmtE(settings.prixBarU):'—'}</td><td class="n">${L.costU?fmtE(L.costU):'—'}</td></tr></table></div>
+    <p class="hint">Plomb H mesuré le long du milieu des traits, +${settings.perteH} % de chutes de barre. Plomb U : chaque côté du cadre placé dans des barres entières.</p>`;
+  $('totalResults').innerHTML=`<div class="tbl-wrap"><table class="t"><tr class="total"><td>Total verre</td><td class="n">${r.glassCost?fmtE(r.glassCost):'—'}</td></tr>
+    <tr class="total"><td>Total plomb</td><td class="n">${L.costH+L.costU?fmtE(L.costH+L.costU):'—'}</td></tr>
+    <tr class="total"><td>TOTAL MATIÈRES</td><td class="n">${r.total?fmtE(r.total):'—'}</td></tr></table></div>
+    <p class="hint">Marge de coupe ${settings.marge} mm autour de chaque pièce. Les prix vides se règlent dans le catalogue et les réglages plomb.</p>`;
+}
+
+/* =====================================================================
+   Catalogue
+   ===================================================================== */
+function renderCatalogue(){
+  $('catTable').innerHTML=`<tr><th>Couleur</th><th>Réf.</th><th>Nom</th><th>Fournisseur</th><th>Plaque (cm)</th><th>Prix</th><th>Par</th><th>Sens</th><th></th></tr>`+
+  catalogue.map((c,i)=>`<tr data-i="${i}">
+    <td><input type="color" data-f="hex" value="${c.hex}"></td>
+    <td><input data-f="ref" value="${esc(c.ref)}" style="min-width:70px"></td>
+    <td><input data-f="nom" value="${esc(c.nom)}" style="min-width:110px"></td>
+    <td><input data-f="fournisseur" value="${esc(c.fournisseur)}" style="min-width:130px"></td>
+    <td style="white-space:nowrap"><input type="number" data-f="fw" value="${c.fw}" style="width:52px"> × <input type="number" data-f="fh" value="${c.fh}" style="width:52px"></td>
+    <td><input type="number" step="0.01" data-f="prix" value="${c.prix}" style="width:70px"></td>
+    <td><select data-f="mode"><option value="plaque" ${c.mode==='plaque'?'selected':''}>plaque</option><option value="m2" ${c.mode==='m2'?'selected':''}>m²</option></select></td>
+    <td style="text-align:center"><input type="checkbox" data-f="sens" ${c.sens?'checked':''}></td>
+    <td><button class="btn danger" data-del="${i}" title="Supprimer"><i class="ti ti-trash"></i></button></td></tr>`).join('');
+  $('catTable').querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{
+    const c=catalogue[+inp.closest('tr').dataset.i];const f=inp.dataset.f;
+    c[f]=f==='sens'?inp.checked:(['fw','fh','prix'].includes(f)?(parseFloat(inp.value)||0):inp.value);
+    if((f==='fw'||f==='fh')&&c[f]<=0)c[f]=1;
+    saveCatalogue();if(R)refreshAll()});
+  $('catTable').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const c=catalogue[+b.dataset.del];
+    if(!confirmDelete(c))return;catalogue.splice(+b.dataset.del,1);saveCatalogue();
+    for(const g of groups)if(g.glassId===c.id)g.glassId=null;renderCatalogue();if(R)refreshAll()});
+}
+function confirmDelete(c){return window.confirm?confirm('Supprimer '+c.ref+' ('+c.nom+') du catalogue ?'):true}
+$('catAdd').onclick=()=>{catalogue.push({id:uid(),ref:'REF',nom:'Nouveau verre',fournisseur:'',hex:'#888888',fw:30,fh:20,mode:'plaque',prix:0,sens:false});saveCatalogue();renderCatalogue()};
+$('catExport').onclick=()=>{const blob=new Blob([JSON.stringify({catalogue,settings},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='catalogue-vitrail.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('catImportBtn').onclick=()=>$('catImport').click();
+$('catImport').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
+  if(Array.isArray(d.catalogue)){catalogue=d.catalogue;saveCatalogue()}if(d.settings){settings=Object.assign({},DEFAULTS,d.settings);saveSettings();loadSettingsUI()}
+  renderCatalogue();if(R){autoAssignGlass();refreshAll()}}catch(err){alert('Fichier invalide.')}};r.readAsText(f);e.target.value=''};
+
+/* =====================================================================
+   Réglages
+   ===================================================================== */
+const SETTING_INPUTS=['marge','coeur','perteH','leadH','barH','prixBarH','leadU','barU','prixBarU'];
+function loadSettingsUI(){
+  SETTING_INPUTS.forEach(k=>$('s_'+k).value=settings[k]);
+  $('sens').value=settings.sens;$('deltaE').value=settings.deltaE;$('minPiece').value=settings.minPiece;updSliderLabels();
+}
+function updSliderLabels(){$('sensVal').textContent=settings.sens;$('deltaEVal').textContent=settings.deltaE;$('minPieceVal').textContent=fmt1(settings.minPiece)+' cm²'}
+SETTING_INPUTS.forEach(k=>$('s_'+k).addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!isNaN(v)&&v>=0){settings[k]=v;saveSettings();if(R)refreshAll()}}));
+['sens','minPiece'].forEach(k=>$(k).addEventListener('input',e=>{settings[k]=parseFloat(e.target.value);saveSettings();updSliderLabels()}));
+$('deltaE').addEventListener('input',e=>{settings.deltaE=parseFloat(e.target.value);saveSettings();updSliderLabels()});
+$('deltaE').addEventListener('change',()=>{if(R){pushUndo();clusterGroups();refreshAll()}});
+
+/* =====================================================================
+   PDF : outils communs
+   ===================================================================== */
+const PDF_GOLD=[160,124,40],PDF_DARK=[30,30,46],PDF_MID=[110,100,80];
+function pdfTxt(s){return String(s).replace(/[’]/g,"'").replace(/[—–]/g,'-').replace(/[^\x00-\xFF€œŒ]/g,'')}
+function pdfPath(doc,loop,tx,ty){loop.forEach(([x,y],i)=>i?doc.lineTo(tx(x),ty(y)):doc.moveTo(tx(x),ty(y)));doc.close()}
+function safeName(){const ref=$('projectRef').value.trim();return(ref?ref.replace(/[^a-zA-Z0-9_\-]/g,'-').substring(0,40):'vitrail')+'-'+new Date().toISOString().slice(0,10)}
+
+/* ---------- Devis ---------- */
+$('btnDevis').onclick=()=>{if(R&&results)exportDevis()};
+function exportDevis(){
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210,M=14;let y=18;
+  const ref=$('projectRef').value.trim()||'-';const now=new Date();const r=results;
+  const header=()=>{doc.setFont('helvetica','bold');doc.setFontSize(15);doc.setTextColor(...PDF_GOLD);doc.text('ESTIMATEUR DE VITRAIL - DEVIS MATIERES',M,y);y+=6;
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PDF_MID);
+    doc.text(pdfTxt(`Projet : ${ref}   ·   ${R.Wmm/10} × ${R.Hmm/10} cm   ·   ${now.toLocaleDateString('fr-FR')}`),M,y);y+=4;
+    doc.setDrawColor(...PDF_GOLD);doc.setLineWidth(0.4);doc.line(M,y,W-M,y);y+=7};
+  const need=h=>{if(y+h>285){doc.addPage();y=18}};
+  header();
+  // résumé
+  const cards=[['Pièces',String(pieces.size)],['Plaques',String(r.nPlates)],['Verre acheté',fmtM2(r.bought)+' m²'],['Total matières',r.total?fmtE(r.total):'-']];
+  const cw=(W-2*M-9)/4;cards.forEach(([l,v],i)=>{const x=M+i*(cw+3);doc.setDrawColor(200,190,160);doc.setLineWidth(0.2);doc.roundedRect(x,y,cw,15,1.5,1.5);
+    doc.setFontSize(7);doc.setTextColor(...PDF_MID);doc.text(pdfTxt(l.toUpperCase()),x+cw/2,y+5,{align:'center'});
+    doc.setFontSize(11);doc.setFont('helvetica','bold');doc.setTextColor(...PDF_DARK);doc.text(pdfTxt(v),x+cw/2,y+11.5,{align:'center'});doc.setFont('helvetica','normal')});
+  y+=22;
+  // tableau verres
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...PDF_GOLD);doc.text('VERRES',M,y);y+=5;
+  const cols=[[M,'Verre'],[M+62,'Fournisseur'],[M+104,'Plaque'],[M+122,'Pl.'],[M+132,'Utile m²'],[M+150,'Achat m²'],[M+168,'Montant']];
+  const thead=()=>{doc.setFontSize(7.5);doc.setTextColor(...PDF_MID);cols.forEach(([x,t])=>doc.text(pdfTxt(t),x,y));y+=1.5;doc.setDrawColor(200,190,160);doc.line(M,y,W-M,y);y+=4};
+  thead();
+  for(const row of r.glassRows){need(12);const g=row.glass;
+    doc.setFillColor(...row.rgb.map(Math.round));doc.rect(M,y-3,3.5,3.5,'F');
+    doc.setFontSize(8);doc.setTextColor(...PDF_DARK);
+    doc.text(pdfTxt(doc.splitTextToSize(g?`${g.ref} ${g.nom}`:`Non attribué (T${row.group.id})`,56)[0]),M+5,y);
+    doc.text(pdfTxt(doc.splitTextToSize(g?g.fournisseur:'-',40)[0]),cols[1][0],y);
+    doc.text(`${row.PW/10}×${row.PH/10}`,cols[2][0],y);doc.text(String(row.nPl),cols[3][0],y);
+    doc.text(fmtM2(row.useful),cols[4][0],y);doc.text(fmtM2(row.bought),cols[5][0],y);doc.text(row.cost?fmtE(row.cost):'-',cols[6][0],y);
+    y+=3.6;doc.setFontSize(6.5);doc.setTextColor(...PDF_MID);
+    const nums='Pièces n° '+row.pieces.map(p=>p.num).sort((a,b)=>a-b).join(', ')+(row.sens?' - sens du verre respecté':'')+(row.pack.over.length?' - ATTENTION : pièces '+row.pack.over.map(o=>o.num).join(', ')+' hors format':'');
+    const lines=doc.splitTextToSize(pdfTxt(nums),W-2*M-5);doc.text(lines,M+5,y);y+=lines.length*2.8+2.5}
+  y+=2;need(30);
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...PDF_GOLD);doc.text('PLOMB',M,y);y+=5;doc.setFont('helvetica','normal');
+  const L=r.lead;doc.setFontSize(8);doc.setTextColor(...PDF_DARK);
+  doc.text(pdfTxt(`Plomb H ${settings.leadH} mm : ${fmt2(L.lenH/1000)} m mesurés (+${settings.perteH} % pertes) -> ${L.barsH} barres de ${fmt1(settings.barH)} m`),M,y);doc.text(L.costH?fmtE(L.costH):'-',W-M,y,{align:'right'});y+=5;
+  doc.text(pdfTxt(`Plomb U ${settings.leadU} mm : ${fmt2(L.lenU/1000)} m de cadre -> ${L.barsU} barres de ${fmt1(settings.barU)} m`),M,y);doc.text(L.costU?fmtE(L.costU):'-',W-M,y,{align:'right'});y+=7;
+  doc.setDrawColor(...PDF_GOLD);doc.setLineWidth(0.4);doc.line(M,y,W-M,y);y+=6;
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...PDF_DARK);
+  doc.text('Total verre',M,y);doc.text(r.glassCost?fmtE(r.glassCost):'-',W-M,y,{align:'right'});y+=5.5;
+  doc.text('Total plomb',M,y);doc.text(L.costH+L.costU?fmtE(L.costH+L.costU):'-',W-M,y,{align:'right'});y+=6;
+  doc.setTextColor(...PDF_GOLD);doc.setFontSize(12);doc.text('TOTAL MATIERES',M,y);doc.text(r.total?fmtE(r.total):'-',W-M,y,{align:'right'});y+=6;
+  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...PDF_MID);
+  doc.text(pdfTxt(`Marge de coupe ${settings.marge} mm par pièce · cœur du plomb ${settings.coeur} mm · estimation à partir d'une image, à vérifier.`),M,y);
+  // page plan numéroté
+  doc.addPage();y=18;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...PDF_GOLD);doc.text('PLAN NUMEROTE DES PIECES',M,y);y+=5;
+  const cv=document.createElement('canvas');renderToCanvas(cv,{view:'pieces',disp:R.w/700});
+  const maxW=W-2*M,maxH=297-y-14;const sc=Math.min(maxW/R.Wmm,maxH/R.Hmm);
+  doc.addImage(cv.toDataURL('image/jpeg',0.85),'JPEG',M,y,R.Wmm*sc,R.Hmm*sc);
+  // pages plans de coupe
+  doc.addPage();y=18;doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...PDF_GOLD);doc.text('PLANS DE COUPE PAR PLAQUE',M,y);y+=7;
+  for(const row of r.glassRows){
+    const g=row.glass;const pw=40,sc2=pw/row.PW,ph=row.PH*sc2;
+    need(ph+14);doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...PDF_DARK);
+    doc.text(pdfTxt(g?`${g.ref} ${g.nom} - ${g.fournisseur}`:`Non attribué (T${row.group.id})`)+` - ${row.nPl} plaque(s)`,M,y);y+=3;
+    let x=M;
+    row.pack.plates.forEach((pl,i)=>{if(x+pw>W-M){x=M;y+=ph+6;need(ph+6)}
+      doc.setDrawColor(150,140,120);doc.setLineWidth(0.2);doc.rect(x,y,pw,ph);
+      const m=settings.marge;
+      for(const q of pl.placed){doc.setFillColor(...row.rgb.map(Math.round));doc.rect(x+(q.x+m/2)*sc2,y+(q.y+m/2)*sc2,(q.w-m)*sc2,(q.h-m)*sc2,'FD');
+        doc.setFontSize(Math.max(4,Math.min(7,Math.min(q.w,q.h)*sc2*1.6)));doc.setTextColor(0,0,0);doc.text(String(q.num),x+(q.x+q.w/2)*sc2,y+(q.y+q.h/2)*sc2+1,{align:'center'})}
+      doc.setFontSize(6);doc.setTextColor(...PDF_MID);doc.text('P'+(i+1),x,y+ph+3);x+=pw+4});
+    y+=ph+9;
+  }
+  doc.save('devis-'+safeName()+'.pdf');
+}
+
+/* ---------- Gabarits A4 à l'échelle 1 ---------- */
+$('btnCarton').onclick=()=>{if(R)exportGabarit('carton')};
+$('btnCalibres').onclick=()=>{if(R)exportGabarit('calibres')};
+function exportGabarit(kind){
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+  const PW=210,PH=297,MG=10,OV=10,CW=PW-2*MG,CH=PH-2*MG,SX=CW-OV,SY=CH-OV;
+  const Wmm=R.Wmm,Hmm=R.Hmm;
+  const cols=Math.max(1,Math.ceil((Wmm-OV)/SX)),rows=Math.max(1,Math.ceil((Hmm-OV)/SY));
+  const total=cols*rows;const ref=pdfTxt($('projectRef').value.trim()||'Vitrail');
+  const title=kind==='carton'?'CARTON DE MONTAGE':'CALIBRES DE COUPE';
+  const glassOf=p=>{const g=groupById(p.group);return g?glassById(g.glassId):null};
+  // ---- page d'assemblage
+  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...PDF_GOLD);doc.text(title+' - ECHELLE 1',MG,18);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...PDF_DARK);
+  const intro=[`Projet : ${ref}  ·  ${Wmm/10} × ${Hmm/10} cm  ·  ${total} feuilles A4 (${rows} lignes × ${cols} colonnes)`,
+    'Imprimez à 100 % (taille réelle, sans ajustement à la page). Contrôlez la règle de 50 mm en haut de chaque feuille.',
+    'Assemblage : coupez la marge gauche et la marge haute de chaque feuille le long du pointillé,',
+    'puis posez-la sur la feuille voisine en superposant les croix de repère (1 cm de recouvrement).',
+    kind==='carton'?`Traits à l'épaisseur du cœur du plomb (${settings.coeur} mm). Chaque pièce porte son numéro et sa référence de verre.`
+      :`Chaque pièce est déjà réduite de la moitié du cœur du plomb (${fmt2(settings.coeur/2)} mm par côté). Découpez sur le trait. Flèche = sens du verre.`];
+  intro.forEach((t,i)=>doc.text(pdfTxt(t),MG,27+i*5));
+  // plan d'assemblage
+  const mapW=PW-2*MG,mapH=PH-70-MG;const ms=Math.min(mapW/Wmm,mapH/Hmm);const mx0=MG+(mapW-Wmm*ms)/2,my0=58;
+  doc.setDrawColor(...PDF_DARK);doc.setLineWidth(0.15);
+  for(const p of pieces.values())for(const lp of p.loops){pdfPath(doc,lp,x=>mx0+x*ms,y=>my0+y*ms);doc.stroke()}
+  doc.setDrawColor(...PDF_GOLD);doc.setLineWidth(0.4);doc.setFontSize(9);doc.setTextColor(...PDF_GOLD);
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*SX,y=r*SY,w=Math.min(CW,Wmm-x),h=Math.min(CH,Hmm-y);
+    doc.rect(mx0+x*ms,my0+y*ms,w*ms,h*ms);doc.text(`${r+1}-${c+1}`,mx0+(x+w/2)*ms,my0+(y+h/2)*ms,{align:'center'})}
+  // ---- feuilles
+  const crossesX=[],crossesY=[];
+  for(let c=1;c<cols;c++)crossesX.push(c*SX+OV/2);
+  for(let r=1;r<rows;r++)crossesY.push(r*SY+OV/2);
+  let page=0;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    doc.addPage();page++;
+    const ox=c*SX,oy=r*SY;const tx=x=>MG+x-ox,ty=y=>MG+y-oy;
+    // en-tête dans la marge
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...PDF_MID);
+    doc.text(pdfTxt(`${title} · ${ref} · feuille ${r+1}-${c+1} (ligne ${r+1}, colonne ${c+1}) · ${page}/${total}`),MG,6.5);
+    // règle 50 mm
+    doc.setDrawColor(0,0,0);doc.setLineWidth(0.25);const rx=PW-MG-50,ry=6;doc.line(rx,ry,rx+50,ry);
+    for(let t=0;t<=50;t+=10)doc.line(rx+t,ry-(t%50===0?2:1),rx+t,ry);doc.setFontSize(6);doc.text('50 mm',rx+25,ry+3,{align:'center'});
+    // zone de contenu (clip)
+    doc.saveGraphicsState();doc.rect(MG,MG,CW,CH,null);doc.clip();doc.discardPath();
+    // contour du vitrail
+    doc.setDrawColor(0,0,0);
+    const vis=lp=>{const b=lp._bb||(lp._bb=aabb(lp));return b.x1>=ox-2&&b.x0<=ox+CW+2&&b.y1>=oy-2&&b.y0<=oy+CH+2};
+    if(kind==='carton'){
+      doc.setLineWidth(Math.max(0.2,settings.coeur));doc.setLineJoin('round');
+      for(const p of pieces.values())for(const lp of p.loops){if(!vis(lp))continue;pdfPath(doc,lp,tx,ty);doc.stroke()}
+      doc.setLineWidth(0.3);doc.rect(tx(0),ty(0),Wmm,Hmm);
+    }else{
+      doc.setLineWidth(0.25);doc.setLineJoin('miter');
+      for(const p of pieces.values())for(const lp of p.inset){if(!vis(lp))continue;pdfPath(doc,lp,tx,ty);doc.stroke()}
+      doc.setLineWidth(0.15);doc.setDrawColor(170,170,170);doc.setLineDashPattern([1,1.5],0);doc.rect(tx(0),ty(0),Wmm,Hmm);doc.setLineDashPattern([],0);doc.setDrawColor(0,0,0);
+    }
+    // étiquettes
+    for(const p of pieces.values()){if(!p.labelPt)continue;const[x,y]=p.labelPt;
+      if(x<ox-30||x>ox+CW+30||y<oy-30||y>oy+CH+30)continue;
+      const gl=glassOf(p);const fs=Math.max(5,Math.min(12,p.inR*1.6));
+      doc.setFont('helvetica','bold');doc.setFontSize(fs);doc.setTextColor(0,0,0);doc.text(String(p.num),tx(x),ty(y),{align:'center',baseline:'middle'});
+      doc.setFont('helvetica','normal');doc.setFontSize(Math.max(4,fs*0.55));doc.setTextColor(80,80,80);
+      doc.text(pdfTxt(gl?gl.ref:'T'+p.group),tx(x),ty(y)+fs*0.42,{align:'center',baseline:'middle'});
+      if(kind==='calibres'&&gl&&gl.sens){doc.setDrawColor(80,80,80);doc.setLineWidth(0.2);const ax=tx(x)+fs*0.6,ay=ty(y);doc.line(ax,ay-fs*0.4,ax,ay+fs*0.4);doc.line(ax,ay-fs*0.4,ax-0.8,ay-fs*0.4+1.2);doc.line(ax,ay-fs*0.4,ax+0.8,ay-fs*0.4+1.2)}
+    }
+    // croix de repère dans les zones de recouvrement
+    doc.setDrawColor(220,40,40);doc.setLineWidth(0.25);
+    const cross=(x,y)=>{const X=tx(x),Y=ty(y);doc.line(X-4,Y,X+4,Y);doc.line(X,Y-4,X,Y+4);doc.circle(X,Y,1.6)};
+    const ysForX=[];for(let rr=0;rr<rows;rr++){const y0=rr*SY,y1=Math.min(Hmm,y0+CH);ysForX.push(y0+(y1-y0)*0.25,y0+(y1-y0)*0.75)}
+    const xsForY=[];for(let cc=0;cc<cols;cc++){const x0=cc*SX,x1=Math.min(Wmm,x0+CW);xsForY.push(x0+(x1-x0)*0.25,x0+(x1-x0)*0.75)}
+    for(const x of crossesX)for(const y of ysForX)cross(x,y);
+    for(const y of crossesY)for(const x of xsForY)cross(x,y);
+    for(const x of crossesX)for(const y of crossesY)cross(x,y);
+    doc.restoreGraphicsState();
+    // pointillés de coupe (marges gauche / haut)
+    doc.setDrawColor(120,120,120);doc.setLineWidth(0.2);doc.setLineDashPattern([2,2],0);
+    if(c>0)doc.line(MG,MG,MG,PH-MG);if(r>0)doc.line(MG,MG,PW-MG,MG);
+    doc.setLineDashPattern([],0);
+    if(c>0){doc.setFontSize(6);doc.setTextColor(...PDF_MID);doc.text('couper ici',MG-1.5,PH/2,{angle:90,align:'center'})}
+  }
+  doc.save((kind==='carton'?'carton-':'calibres-')+safeName()+'.pdf');
+}
+
+/* =====================================================================
+   Démarrage
+   ===================================================================== */
+loadSettingsUI();renderCatalogue();
+</script>
+</body>
+</html>
