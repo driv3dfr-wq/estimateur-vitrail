@@ -81,6 +81,14 @@ table.t tr.total td{border-top:0.5px solid var(--gold-dim);font-weight:500;color
 .tint-row .info{flex:1;min-width:120px;font-size:12px;color:var(--text-mid)}
 .tint-row .info b{color:var(--text-bright);font-weight:500}
 .tint-row select{flex:2;min-width:180px;background:rgba(0,0,0,0.35);border:0.5px solid var(--border-lead);border-radius:3px;padding:7px;font-size:12.5px;color:var(--text-bright)}
+.choices,.offers,.more{width:100%;display:flex;flex-wrap:wrap;gap:6px;padding-left:36px;align-items:stretch}
+.more{align-items:center}.more select{flex:1}
+.offh{width:100%;font-size:10.5px;color:var(--gold);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.ch,.of{display:flex;gap:8px;align-items:center;text-align:left;background:rgba(0,0,0,0.3);border:0.5px solid var(--border-lead);border-radius:4px;padding:6px 8px;color:var(--text-bright);font-size:12px;cursor:pointer;flex:1;min-width:170px;max-width:340px;font-family:inherit}
+.ch.on,.of.on{border:1.5px solid var(--gold);background:rgba(201,168,76,0.14)}
+.chsw{width:30px;height:30px;border-radius:3px;flex:none;border:0.5px solid rgba(255,255,255,0.3)}
+.chtx small,.oft small{display:block;color:var(--text-dim);font-size:10.5px}.oft small{display:inline}
+.best{color:#7fd17f;font-size:10.5px;font-weight:600}
 .alt{width:100%;font-size:11px;color:var(--text-dim);padding-left:32px;line-height:1.5}
 .alt a{color:var(--blue);cursor:pointer;text-decoration:underline}
 .chooser{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding:10px;background:rgba(0,0,0,0.25);border-radius:3px}
@@ -995,43 +1003,57 @@ function showChooser(id){
 /* =====================================================================
    Rendu : teintes -> verres
    ===================================================================== */
+/* Tous les verres connus : catalogue + verres des autres fournisseurs (pas encore au catalogue) */
+function allGlasses(){return catalogue.concat(otherSupplierGlasses())}
+function anyGlassById(id){return allGlasses().find(c=>c.id===id)}
+/* Choisit un verre pour une teinte ; l'ajoute au catalogue s'il vient d'un autre fournisseur */
+function pickGlass(g,id){let c=glassById(id);
+  if(!c){c=otherSupplierGlasses().find(x=>x.id===id);if(!c)return;catalogue.push(c);saveCatalogue();renderCatalogue();renderStock()}
+  g.glassId=c.id;refreshAll()}
+/* 3 couleurs de verre proches et bien distinctes (tous fournisseurs, hors rupture) */
+function colourChoices(lab,n=3,minGap=8){const out=[];
+  const pool=allGlasses().filter(c=>!c.rupture).map(c=>({c,l:glassLab(c)})).map(x=>({...x,d:dE(lab,x.l)})).sort((a,b)=>a.d-b.d);
+  for(const x of pool){if(out.every(o=>dE(o.l,x.l)>=minGap))out.push(x);if(out.length>=n)break}
+  return out}
+/* Pour la couleur du verre choisi : le verre équivalent chez chaque fournisseur */
+function supplierOffers(ref){const rl=glassLab(ref);const by={};
+  for(const c of allGlasses()){if(c.rupture&&c.id!==ref.id)continue;const d=dE(rl,glassLab(c));if(d>10)continue;
+    const k=c.fournisseur||'—';const cur=by[k];
+    if(!cur||d<cur.d-2||(Math.abs(d-cur.d)<=2&&pricePerM2(c)<pricePerM2(cur.c)))by[k]={c,d}}
+  by[ref.fournisseur||'—']={c:ref,d:0}; // le verre choisi représente toujours son fournisseur
+  const list=Object.values(by).sort((a,b)=>pricePerM2(a.c)-pricePerM2(b.c));
+  const priced=list.filter(x=>x.c.prix>0);return{list,best:priced.length?priced[0].c.id:null}}
 function renderTints(){
   const total=groups.reduce((s,g)=>s+g.area,0)||1;
   $('tints').innerHTML=groups.slice().sort((a,b)=>b.area-a.area).map(g=>{
     const n=[...pieces.values()].filter(p=>p.group===g.id).length;
+    const cur=glassById(g.glassId);const curL=cur?glassLab(cur):null;
     const ranked=rankGlasses(g.lab);
-    const opts=`<option value="">— non attribué —</option>`+ranked.map(({c,d})=>`<option value="${c.id}" ${c.id===g.glassId?'selected':''}>${esc(c.ref)} · ${esc(c.nom)} — ${esc(c.fournisseur)} (écart ${Math.round(d)})${c.rupture?' — rupture':''}</option>`).join('');
-    // alternatives : plus proche et moins chère parmi les verres proches
-    const cur=glassById(g.glassId);let alt='';
-    const curD=cur?dE(g.lab,glassLab(cur)):Infinity,curP=cur?pricePerM2(cur):Infinity;const lim=Math.max(25,(ranked[0]?ranked[0].d:0)+10);
-    const near=ranked.filter(x=>x.d<lim&&!x.c.rupture);
-    const others=otherSupplierGlasses().filter(c=>!c.rupture).map(c=>({c,d:dE(g.lab,glassLab(c))})).filter(x=>x.d<lim);
-    const bits=[];const lk=(c,attr)=>`<a ${attr}="${attr==='data-add'?esc(c.ref):c.id}" data-g="${g.id}">${esc(c.ref)} (${esc(c.fournisseur)}, ${fmt2(pricePerM2(c))} €/m²)</a>`;
-    if(near.length){
-      const closest=near[0].c;const cheapest=near.slice().sort((a,b)=>pricePerM2(a.c)-pricePerM2(b.c))[0].c;
-      const cl=cur&&closest.id!==cur.id,ch=cheapest.id!==(cur&&cur.id)&&pricePerM2(cheapest)<curP;
-      if(cl&&ch&&closest.id===cheapest.id)bits.push('plus proche et moins cher : '+lk(closest,'data-set'));
-      else{if(cl)bits.push('plus proche : '+lk(closest,'data-set'));if(ch)bits.push('moins cher : '+lk(cheapest,'data-set'))}
-    }
-    if(others.length){
-      const oc=others.slice().sort((a,b)=>a.d-b.d)[0];
-      if(oc.d<curD-4)bits.push('plus proche ailleurs : '+lk(oc.c,'data-add'));
-      const och=others.filter(x=>x.d<=Math.min(curD+5,lim)&&x.c.ref!==(oc.d<curD-4?oc.c.ref:'')).sort((a,b)=>pricePerM2(a.c)-pricePerM2(b.c))[0];
-      if(och&&pricePerM2(och.c)<curP)bits.push('moins cher ailleurs : '+lk(och.c,'data-add'));
-    }
-    if(cur&&cur.rupture)bits.unshift('<b style="color:#c0272d">verre choisi en rupture chez le fournisseur</b>');
-    if(bits.length)alt=`<div class="alt">Alternatives : ${bits.join(' · ')}</div>`;
-    return`<div class="tint-row"><input type="color" class="sw" data-gcol="${g.id}" value="${rgbHex(g.rgb)}" title="Corriger la couleur de la teinte" style="padding:0;border:none;width:26px;height:26px;background:none">
-      <div class="info"><b>Teinte T${g.id}</b> · ${n} pièce${n>1?'s':''} · ${Math.round(g.area/total*100)} %${g.manualRgb?` · <a data-greset="${g.id}" style="color:var(--blue);cursor:pointer">couleur corrigée ↺</a>`:''}</div>
-      <select data-gsel="${g.id}">${opts}</select>
-      <button class="btn" data-gnew="${g.id}" title="Créer ce verre dans le catalogue"><i class="ti ti-plus"></i></button>${alt}</div>`}).join('');
-  $('tints').querySelectorAll('[data-gsel]').forEach(s=>s.onchange=()=>{groupById(+s.dataset.gsel).glassId=s.value||null;refreshAll()});
+    const opts=`<option value="">— tous les verres du catalogue —</option>`+ranked.map(({c,d})=>`<option value="${c.id}" ${c.id===g.glassId?'selected':''}>${esc(c.ref)} · ${esc(c.nom)} — ${esc(c.fournisseur)} (écart ${Math.round(d)})${c.rupture?' — rupture':''}</option>`).join('');
+    // 1) trois couleurs au choix
+    const ch=colourChoices(g.lab);
+    const chHtml=ch.map(({c,l,d})=>{const on=curL&&dE(curL,l)<8;
+      return`<button class="ch${on?' on':''}" data-pick="${c.id}" data-g="${g.id}" title="${esc(c.nom)} — écart ${Math.round(d)}"><span class="chsw" style="background:${c.hex}"></span><span class="chtx">${esc(c.nom)}<small>écart ${Math.round(d)}</small></span></button>`}).join('');
+    // 2) pour la couleur choisie : prix chez chaque fournisseur
+    let offers='';
+    if(cur){const o=supplierOffers(cur);
+      offers=`<div class="offers"><div class="offh">Cette couleur chez les fournisseurs :</div>`+o.list.map(({c,d})=>{const sel=c.id===cur.id,best=c.id===o.best;
+        return`<button class="of${sel?' on':''}" data-pick="${c.id}" data-g="${g.id}"><span class="chsw" style="background:${c.hex}"></span>
+          <span class="oft"><b>${esc(c.fournisseur||'—')}</b>${best?' <span class="best">★ le plus intéressant</span>':''}<br>
+          <small>${esc(c.ref)} · ${esc(c.nom)}</small><br>
+          <small>${c.prix>0?fmt2(c.prix)+' € '+(c.mode==='m2'?'le m²':'la plaque '+c.fw+'×'+c.fh+' cm')+' · '+fmt2(pricePerM2(c))+' €/m²':'prix à compléter'}${d>0.5?' · écart '+Math.round(d):''}</small></span></button>`}).join('')+
+        (cur.rupture?'<div class="alt" style="padding-left:0"><b style="color:#c0272d">Ce verre est en rupture chez le fournisseur.</b></div>':'')+`</div>`}
+    return`<div class="tint-row"><input type="color" class="sw" data-gcol="${g.id}" value="${rgbHex(g.rgb)}" title="Corriger la couleur de la teinte (pipette)" style="padding:0;border:none;width:26px;height:26px;background:none">
+      <div class="info"><b>Teinte T${g.id}</b> · ${n} pièce${n>1?'s':''} · ${Math.round(g.area/total*100)} %${g.manualRgb?` · <a data-greset="${g.id}" style="color:var(--blue);cursor:pointer">couleur corrigée ↺</a>`:''}${cur?` · verre : <b>${esc(cur.ref)}</b>`:' · <b style="color:#c0272d">aucun verre choisi</b>'}</div>
+      <div class="choices"><div class="offh">Choisissez la couleur :</div>${chHtml}</div>
+      ${offers}
+      <div class="more"><select data-gsel="${g.id}">${opts}</select>
+      <button class="btn" data-gnew="${g.id}" title="Créer ce verre dans le catalogue"><i class="ti ti-plus"></i></button></div></div>`}).join('');
+  $('tints').querySelectorAll('[data-gsel]').forEach(s=>s.onchange=()=>{if(s.value){groupById(+s.dataset.gsel).glassId=s.value;refreshAll()}});
   $('tints').querySelectorAll('[data-gcol]').forEach(inp=>inp.onchange=()=>{const g=groupById(+inp.dataset.gcol);pushUndo();g.manualRgb=hexToRgb(inp.value);
     const rk=rankGlasses(rgb2lab(g.manualRgb),true);if(rk.length&&rk[0].d<35)g.glassId=rk[0].c.id;refreshAll()});
   $('tints').querySelectorAll('[data-greset]').forEach(a=>a.onclick=()=>{const g=groupById(+a.dataset.greset);pushUndo();delete g.manualRgb;refreshAll()});
-  $('tints').querySelectorAll('[data-set]').forEach(a=>a.onclick=()=>{groupById(+a.dataset.g).glassId=a.dataset.set;refreshAll()});
-  $('tints').querySelectorAll('[data-add]').forEach(a=>a.onclick=()=>{const o=otherSupplierGlasses().find(x=>x.ref===a.dataset.add);if(!o)return;
-    catalogue.push(o);saveCatalogue();groupById(+a.dataset.g).glassId=o.id;renderCatalogue();renderStock();refreshAll()});
+  $('tints').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pickGlass(groupById(+b.dataset.g),b.dataset.pick));
   $('tints').querySelectorAll('[data-gnew]').forEach(b=>b.onclick=()=>{const g=groupById(+b.dataset.gnew);
     const c={id:uid(),ref:'NV-'+g.id,nom:'Teinte T'+g.id,fournisseur:'à compléter',hex:rgbHex(g.rgb),fw:30,fh:20,mode:'plaque',prix:0,sens:false,stock:0,chutes:[]};
     catalogue.push(c);saveCatalogue();g.glassId=c.id;renderCatalogue();$('catPanel').open=true;refreshAll()});
